@@ -18,14 +18,14 @@ Um seletor de caracteres Unicode em um único arquivo HTML, com a estética do m
 
 Acesse a versão hospedada no GitHub Pages:
 
-**https://SEU-USUARIO.github.io/caracteres/**
+**https://lanabiatriz2001-ai.github.io/caracteres/**
 
 ## Como usar
 
 Não há instalação. Você pode:
 
 - Abrir o arquivo `index.html` diretamente no navegador, **ou**
-- Acessar a [demo ao vivo](https://SEU-USUARIO.github.io/caracteres/).
+- Acessar a [demo ao vivo](https://lanabiatriz2001-ai.github.io/caracteres/).
 
 ## Importar suas próprias fontes
 
@@ -79,4 +79,4 @@ Feito por **Lana Beatriz**.
 
 It bundles 22 Unicode blocks (~8,744 characters) in a three-pane layout (sidebar → grid → inspector), with search by name/hex/char, favorites and recents (`localStorage`), a Color/Mono toggle, click-to-copy with toast, full keyboard navigation and a11y, and per-block font stabilization via `@font-face` `unicode-range`. You can import your own fonts (`.ttf` / `.otf` / `.ttc`) at runtime — they are parsed by an in-JS `cmap` parser and stored locally in IndexedDB, never uploaded. Bundled free icon fonts include Material Symbols/Icons (Apache-2.0), Font Awesome Free (OFL-1.1), Devicons (MIT), Octicons (MIT), CAT Pfeile (OFL-1.1), and Arrows (public domain).
 
-Live demo: **https://SEU-USUARIO.github.io/caracteres/** · Rebuild with `python3 build_picker.py` · Code is MIT; third-party fonts under their own licenses (see [`NOTICE.md`](NOTICE.md)). Made by Lana Beatriz.
+Live demo: **https://lanabiatriz2001-ai.github.io/caracteres/** · Rebuild with `python3 build_picker.py` · Code is MIT; third-party fonts under their own licenses (see [`NOTICE.md`](NOTICE.md)). Made by Lana Beatriz.
