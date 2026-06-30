@@ -1,0 +1,546 @@
+#!/usr/bin/env python3
+# Picker de caracteres estilo macOS / SF Symbols, com importacao de fontes (HTML unico).
+# Uso:  python3 build_picker.py          -> versao local completa (~/Downloads/CharPicker)
+#       python3 build_picker.py public   -> versao publicavel, so fontes livres (~/Documents/caracteres)
+import unicodedata, json, os, base64, struct, sys
+PUBLIC = 'public' in sys.argv
+# fontes comprovadamente redistribuiveis (Apache/OFL/MIT/dominio publico)
+FREE = {"MaterialSymbolsOutlined-Regular.ttf","_MaterialSymbolsRounded-Regular.ttf","_MaterialSymbolsSharp-Regular.ttf",
+        "_MaterialIcons-Regular.ttf","FontAwesome.otf","devicons-regular.ttf","octicons-regular.ttf",
+        "CATPfeile.ttf","Arrows.ttf"}
+
+CATS = [
+    ("Pictogramas", "☺", [(0x1F300,0x1F5FF),(0x1F600,0x1F64F),(0x1F680,0x1F6FF),(0x1F900,0x1F9FF),(0x1FA70,0x1FAFF),(0x2600,0x26FF)]),
+    ("Dingbats",     "✦", [(0x2700,0x27BF)]),
+    ("Setas",        "→", [(0x2190,0x21FF),(0x27F0,0x27FF),(0x2900,0x297F),(0x2B00,0x2BFF),(0x1F800,0x1F8FF)]),
+    ("Matematica",   "∑", [(0x2200,0x22FF),(0x2A00,0x2AFF),(0x27C0,0x27EF),(0x2300,0x23FF)]),
+    ("Moeda",        "€", [(0x20A0,0x20BF)]),
+    ("Pontuacao",    "¶", [(0x2000,0x206F),(0x2E00,0x2E7F)]),
+    ("Circulos/Caixas","◉", [(0x2460,0x24FF),(0x2776,0x2793),(0x2500,0x257F),(0x2580,0x259F)]),
+    ("Braille",      "⠿", [(0x2800,0x28FF)]),
+    ("Musica",       "♫", [(0x1D100,0x1D1FF),(0x2669,0x266F)]),
+    ("Jogos",        "♟", [(0x2654,0x267F),(0x1F000,0x1F02F),(0x1F030,0x1F09F),(0x1F0A0,0x1F0FF),(0x2680,0x2685)]),
+    ("Alquimia",     "⚗", [(0x1F700,0x1F77F)]),
+    ("Grego",        "Ω", [(0x0370,0x03FF),(0x1F00,0x1FFF)]),
+    ("Latim+",       "Á", [(0x0100,0x024F),(0x1E00,0x1EFF)]),
+    ("Cirilico",     "Я", [(0x0400,0x04FF)]),
+    ("Arabe",        "ع", [(0x0600,0x06FF)]),
+    ("Hebraico",     "א", [(0x0590,0x05FF)]),
+    ("Yijing/Kangxi","䷀", [(0x4DC0,0x4DFF),(0x2F00,0x2FDF)]),
+    ("Yi",           "ꀀ", [(0xA000,0xA4CF)]),
+    ("Vai",          "ꔀ", [(0xA500,0xA62B)]),
+    ("Glagolitico",  "Ⰰ", [(0x2C00,0x2C5F)]),
+    ("Copta",        "Ⲁ", [(0x2C80,0x2CFF)]),
+    ("CJK (amostra)","字", [(0x4E00,0x4FFF)]),
+]
+
+def collect(ranges):
+    out=[]
+    for s,e in ranges:
+        for cp in range(s,e+1):
+            ch=chr(cp); cat=unicodedata.category(ch)
+            if cat in ("Cc","Cn","Cs","Co"): continue
+            name=unicodedata.name(ch,"")
+            if not name and not (0x1F000<=cp<=0x1FAFF or 0x1D100<=cp<=0x1D1FF): continue
+            if not name: name="U+%04X"%cp
+            out.append([ch,name])
+    return out
+
+data=[]; total=0
+for title,icon,ranges in CATS:
+    items=collect(ranges); total+=len(items)
+    data.append({"t":title,"ic":icon,"i":items})
+DATA_JSON=json.dumps(data,ensure_ascii=False,separators=(",",":"))
+
+# ---------- fontes embutidas (pasta FONTES) ----------
+FOLDER="/Users/lanab/Documents/FONTES"
+CURATED=[
+ ("Material Symbols Outlined","MaterialSymbolsOutlined-Regular.ttf"),
+ ("Material Symbols Rounded","_MaterialSymbolsRounded-Regular.ttf"),
+ ("Material Symbols Sharp","_MaterialSymbolsSharp-Regular.ttf"),
+ ("Material Icons (clássico)","_MaterialIcons-Regular.ttf"),
+ ("Font Awesome","FontAwesome.otf"),
+ ("Devicons","devicons-regular.ttf"),
+ ("Octicons","octicons-regular.ttf"),
+ ("Pomicons","pomicons-regular.ttf"),
+ ("Programming Languages","programming-languages.ttf"),
+ ("Estudo Símbolos","EstudoSimbolos.ttf"),
+ ("Document Symbols","DocumentSymbols.ttf"),
+ ("Check Icons","_CheckIcons.ttf"),
+ ("Calendar Symbols","CalendarSymbolWizard-Regular.ttf"),
+ ("Lana Icons","LanaIcons-Regular.ttf"),
+ ("Byom Icons","Byom-Icons-Trial.ttf"),
+ ("Font 90 Icons","_Font 90 Icons.ttf"),
+ ("KG Flavor & Frames","_KGFlavorAndFramesThree.ttf"),
+ ("Garlic Salt Extras","_GarlicSaltExtras-Regular.otf"),
+ ("Setas — Arrows","Arrows.ttf"),
+ ("Setas — 4rrows","4rrows.otf"),
+ ("Setas — PW New Arrows","PWNewArrows.ttf"),
+ ("Setas — Peax Webdesign","PeaxWebdesignarrows.ttf"),
+ ("Setas — CAT Pfeile","CATPfeile.ttf"),
+ ("Setas — Follow The Arrow","FollowTheArrow.ttf"),
+ ("Setas — Arrow Symbols","Arrow Symbols 1 2.ttf"),
+]
+def font_cps(path):
+    try:d=open(path,'rb').read()
+    except:return []
+    try:
+        off=struct.unpack('>I',d[12:16])[0] if d[:4]==b'ttcf' else 0
+        numT=struct.unpack('>H',d[off+4:off+6])[0]; rec=off+12; co=None
+        for i in range(numT):
+            if d[rec:rec+4]==b'cmap': co=struct.unpack('>I',d[rec+8:rec+12])[0]
+            rec+=16
+        if co is None:return []
+        n=struct.unpack('>H',d[co+2:co+4])[0]; best=None;bf=-1
+        for i in range(n):
+            so=struct.unpack('>I',d[co+8+i*8:co+12+i*8])[0]; fmt=struct.unpack('>H',d[co+so:co+so+2])[0]
+            if fmt==12:best=co+so;bf=12
+            elif fmt==4 and bf<4:best=co+so;bf=4
+        if best is None:return []
+        cps=set()
+        if bf==12:
+            ng=struct.unpack('>I',d[best+12:best+16])[0];p=best+16
+            for g in range(ng):
+                s,e,sg=struct.unpack('>III',d[p:p+12]);p+=12
+                if e-s<20000:cps.update(range(s,e+1))
+        else:
+            segX2=struct.unpack('>H',d[best+6:best+8])[0];seg=segX2//2
+            endo=best+14;starto=endo+segX2+2
+            ends=struct.unpack('>%dH'%seg,d[endo:endo+segX2]);starts=struct.unpack('>%dH'%seg,d[starto:starto+segX2])
+            for s,e in zip(starts,ends):
+                if s!=0xFFFF:cps.update(range(s,e+1))
+        return sorted(c for c in cps if c>=0x20 and c!=0x7F)[:6000]
+    except:return []
+def lbl(cp):
+    try: nm=unicodedata.name(chr(cp))
+    except ValueError: nm=''
+    if nm: return nm
+    if 0xE000<=cp<=0xF8FF or cp>=0xF0000: return 'Ícone · U+%04X'%cp
+    return 'U+%04X'%cp
+if PUBLIC:
+    CURATED=[(l,f) for (l,f) in CURATED if f in FREE]
+bundled=[]; faces=[]; emb_kb=0
+for k,(label,fn) in enumerate(CURATED):
+    p=os.path.join(FOLDER,fn)
+    if not os.path.exists(p): continue
+    cps=font_cps(p)
+    if not cps: continue
+    fam='bf%d'%k
+    b=open(p,'rb').read(); emb_kb+=len(b)//1024
+    mime='font/otf' if fn.lower().endswith('.otf') else 'font/ttf'
+    faces.append('@font-face{font-family:%s;src:url(data:%s;base64,%s);}'%(fam,mime,base64.b64encode(b).decode()))
+    bundled.append({"t":label,"fam":fam,"items":[[chr(c),lbl(c)] for c in cps]})
+FONTFACE_CSS="\n".join(faces)
+BUNDLED_JSON=json.dumps(bundled,ensure_ascii=False,separators=(",",":"))
+
+TEMPLATE = r"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>caracteres — seletor de Unicode, símbolos e ícones</title>
+<meta name="description" content="Seletor de caracteres Unicode, símbolos e ícones com estética macOS/SF Symbols. Busca, favoritos, copiar com 1 clique e importação das suas fontes. Sem instalação.">
+<meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="caracteres — seletor de Unicode, símbolos e ícones">
+<meta property="og:description" content="Seletor de Unicode/ícones com busca, favoritos e importação de fontes. Sem instalação.">
+<meta name="twitter:card" content="summary">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="caracteres">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  @font-face{font-family:UD;src:local("Symbola");unicode-range:U+2700-27BF,U+2460-24FF,U+2776-2793,U+1F700-1F77F,U+1F000-1F0FF,U+2654-2668,U+2670-267F;}
+  @font-face{font-family:UD;src:local("Noto Music");unicode-range:U+1D100-1D1FF,U+2669-266F;}
+  @font-face{font-family:UD;src:local("Unifont");unicode-range:U+A000-A4CF,U+2F00-2FDF,U+4DC0-4DFF;}
+  @font-face{font-family:UD;src:local("Quivira");unicode-range:U+A500-A62B,U+2C00-2C5F,U+2C80-2CFF;}
+  @font-face{font-family:UD;src:local("Noto Sans Symbols 2");unicode-range:U+1F800-1F8FF,U+1F650-1F67F;}
+  @font-face{font-family:UD;src:local("Apple Braille");unicode-range:U+2800-28FF;}
+__FONTFACE__
+
+  :root{
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro","Helvetica Neue",Arial,sans-serif;
+    --accent:#0a84ff; --accent-soft:rgba(10,132,255,.16);
+    --win:#ffffff; --sidebar:rgba(245,245,247,.72); --toolbar:rgba(246,246,248,.8); --inspector:rgba(250,250,252,.75);
+    --txt:#1d1d1f; --txt2:#86868b; --txt3:#aeaeb2;
+    --cell:#ffffff; --cell-b:rgba(0,0,0,.07); --cell-h:rgba(0,0,0,.045);
+    --hair:rgba(0,0,0,.10); --field:rgba(0,0,0,.05); --shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{--accent:#0a84ff; --accent-soft:rgba(10,132,255,.26);
+      --win:#1e1e1e; --sidebar:rgba(40,40,42,.66); --toolbar:rgba(44,44,46,.72); --inspector:rgba(36,36,38,.72);
+      --txt:#f5f5f7; --txt2:#98989d; --txt3:#636366;
+      --cell:rgba(255,255,255,.05); --cell-b:rgba(255,255,255,.09); --cell-h:rgba(255,255,255,.10);
+      --hair:rgba(255,255,255,.12); --field:rgba(255,255,255,.07); --shadow:0 1px 3px rgba(0,0,0,.4);}
+  }
+  *{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;}
+  html,body{height:100%;}
+  body{font-family:var(--font);color:var(--txt);background:var(--win);font-size:13px;-webkit-font-smoothing:antialiased;overflow:hidden;}
+  .icon{width:15px;height:15px;flex:0 0 auto;}
+  #app{display:grid;grid-template-columns:212px 1fr 264px;grid-template-rows:48px 1fr;height:100vh;}
+
+  #toolbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--toolbar);
+    -webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+    border-bottom:.5px solid var(--hair);position:relative;z-index:5;}
+  .ttl{font-size:14px;font-weight:600;letter-spacing:.1px;min-width:88px;}
+  .search-wrap{flex:1;max-width:380px;display:flex;align-items:center;gap:7px;background:var(--field);border-radius:8px;
+    padding:0 10px;height:30px;color:var(--txt2);transition:box-shadow .15s;}
+  .search-wrap:focus-within{box-shadow:0 0 0 3px var(--accent-soft);color:var(--accent);}
+  #search{flex:1;border:0;background:transparent;outline:0;color:var(--txt);font-size:13px;font-family:var(--font);}
+  #search::placeholder{color:var(--txt3);}
+  .seg{display:flex;background:var(--field);border-radius:8px;padding:2px;gap:2px;}
+  .seg button{border:0;background:transparent;color:var(--txt2);font-size:12px;font-weight:500;font-family:var(--font);
+    padding:4px 12px;border-radius:6px;cursor:pointer;transition:.12s;}
+  .seg button.on{background:var(--cell);color:var(--txt);box-shadow:var(--shadow);}
+  .tbtn{display:flex;align-items:center;gap:6px;border:0;background:var(--field);color:var(--txt);font-size:12px;font-weight:500;
+    font-family:var(--font);padding:6px 11px;border-radius:8px;cursor:pointer;transition:.12s;}
+  .tbtn:hover{background:var(--cell-h);}
+  .tbtn .icon{width:13px;height:13px;color:var(--accent);}
+
+  #sidebar{grid-row:2;overflow-y:auto;padding:8px 8px 16px;background:var(--sidebar);
+    -webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border-right:.5px solid var(--hair);}
+  .sb-head{font-size:11px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.4px;padding:12px 10px 5px;}
+  .sb-row{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:7px;cursor:pointer;color:var(--txt);font-size:13px;line-height:1.1;}
+  .sb-row:hover{background:var(--cell-h);}
+  .sb-row.on{background:var(--accent);color:#fff;}
+  .sb-row.on .sb-ic,.sb-row.on .sb-ct{color:rgba(255,255,255,.92);}
+  .sb-ic{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+    font-family:"UD",var(--font);font-size:14px;color:var(--accent);background:var(--field);flex:0 0 auto;}
+  .sb-row.on .sb-ic{background:rgba(255,255,255,.22);}
+  .sb-tx{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sb-ct{font-size:11px;color:var(--txt3);font-variant-numeric:tabular-nums;}
+  .sb-x{width:16px;height:16px;border-radius:5px;display:none;align-items:center;justify-content:center;color:var(--txt2);font-size:13px;}
+  .sb-row:hover .sb-x{display:flex;} .sb-x:hover{background:rgba(255,59,48,.18);color:#ff3b30;}
+  .sb-row.on .sb-x{color:rgba(255,255,255,.85);}
+  .sb-add{color:var(--accent);font-weight:500;}
+  .sb-add .sb-ic{color:var(--accent);background:var(--accent-soft);}
+
+  #grid{grid-row:2;overflow-y:auto;padding:14px;display:grid;gap:8px;align-content:start;
+    grid-template-columns:repeat(auto-fill,minmax(58px,1fr));background:var(--win);}
+  .cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:11px;
+    background:var(--cell);border:.5px solid var(--cell-b);cursor:pointer;position:relative;
+    content-visibility:auto;contain-intrinsic-size:58px 58px;
+    font-family:var(--cf,"UD"),var(--font),"Apple Symbols",Quivira,"Noto Sans Symbols 2",Symbola,Unifont,"Noto Music",sans-serif;
+    font-size:27px;line-height:1;color:var(--txt);transition:background .1s,box-shadow .1s;}
+  .cell:hover{background:var(--cell-h);}
+  .cell:focus{outline:0;box-shadow:0 0 0 2.5px var(--accent);background:var(--accent-soft);z-index:2;}
+  .cell::after{content:'\2605';position:absolute;top:3px;right:5px;font-size:9px;color:var(--accent);opacity:0;transition:opacity .1s;}
+  .cell.fav::after{opacity:1;} .cell.fav:focus::after{color:#fff;}
+  body.mono .cell,body.mono #insGlyph{font-variant-emoji:text;
+    font-family:var(--cf,"UD"),"Noto Emoji","OpenMoji",var(--font),"Apple Symbols",Quivira,"Noto Sans Symbols 2",Symbola,Unifont,"Noto Music",sans-serif;}
+  #grid.userfont .cell{font-family:var(--cf),var(--font),sans-serif;}
+  #empty{grid-column:1/-1;text-align:center;color:var(--txt3);padding:48px;font-size:14px;}
+
+  #inspector{grid-row:2;overflow-y:auto;background:var(--inspector);
+    -webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+    border-left:.5px solid var(--hair);display:flex;flex-direction:column;align-items:center;padding:22px 18px;gap:4px;}
+  #insGlyph{font-family:"UD",var(--font),"Apple Symbols",Symbola;font-size:96px;line-height:1.1;height:120px;display:flex;align-items:center;justify-content:center;color:var(--txt);}
+  #insName{font-size:13px;font-weight:600;text-align:center;line-height:1.3;margin-top:6px;-webkit-user-select:text;user-select:text;}
+  #insMeta{font-size:11.5px;color:var(--txt2);text-align:center;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text;margin-bottom:4px;}
+  .ins-btns{display:flex;flex-direction:column;gap:7px;width:100%;margin-top:14px;}
+  .ibtn{border:0;border-radius:8px;padding:8px 12px;font-size:12.5px;font-weight:500;font-family:var(--font);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:7px;transition:.12s;}
+  .ibtn.primary{background:var(--accent);color:#fff;} .ibtn.primary:hover{filter:brightness(1.08);}
+  .ibtn.ghost{background:var(--field);color:var(--txt);} .ibtn.ghost:hover{background:var(--cell-h);}
+  .ins-sec{font-size:11px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.4px;width:100%;margin-top:20px;margin-bottom:8px;}
+  #insChips{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-bottom:2px;}
+  .chip{border:.5px solid var(--cell-b);background:var(--field);color:var(--txt);border-radius:7px;padding:5px 9px;
+    font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;transition:.12s;}
+  .chip:hover{background:var(--cell-h);}
+  #insVars{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;}
+  .vsw{background:var(--field);border-radius:9px;padding:8px 4px 5px;text-align:center;cursor:pointer;transition:.12s;}
+  .vsw:hover{background:var(--cell-h);}
+  .vg{font-size:30px;line-height:1.1;height:38px;display:flex;align-items:center;justify-content:center;color:var(--txt);}
+  .vl{font-size:9.5px;color:var(--txt2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #insEmpty{color:var(--txt3);font-size:13px;text-align:center;margin-top:60px;}
+
+  #toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,16px);background:rgba(40,40,42,.92);color:#fff;
+    padding:9px 16px;border-radius:11px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;
+    transition:opacity .16s,transform .16s;z-index:30;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 28px rgba(0,0,0,.32);}
+  #toast.show{opacity:1;transform:translate(-50%,0);} #toast .tg{font-family:"UD",var(--font);font-size:17px;}
+  #drop{position:fixed;inset:0;background:rgba(10,132,255,.10);border:3px dashed var(--accent);display:none;
+    align-items:center;justify-content:center;font-size:19px;font-weight:600;color:var(--accent);z-index:40;}
+  #drop.show{display:flex;}
+  @media (max-width:760px){ #app{grid-template-columns:0 1fr 0;} #sidebar,#inspector{display:none;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="toolbar">
+    <div class="ttl">Caracteres</div>
+    <label class="search-wrap">
+      <svg class="icon" viewBox="0 0 16 16"><circle cx="6.8" cy="6.8" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="10.4" y1="10.4" x2="14" y2="14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input id="search" placeholder="Buscar por nome, hex ou caractere" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="seg" id="seg"><button data-mode="color">Cor</button><button data-mode="mono" class="on">Mono</button></div>
+    <button class="tbtn" id="impBtn" title="Importar fonte (.ttf, .otf, .ttc)">
+      <svg class="icon" viewBox="0 0 16 16"><line x1="8" y1="3" x2="8" y2="13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="3" y1="8" x2="13" y2="8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      Fonte
+    </button>
+    <input type="file" id="fileInput" accept=".ttf,.otf,.ttc,font/ttf,font/otf" multiple hidden>
+  </header>
+  <nav id="sidebar"></nav>
+  <main id="grid" role="listbox" aria-label="caracteres"></main>
+  <aside id="inspector"><div id="insEmpty">Selecione um caractere</div></aside>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="drop">Solte a fonte (.ttf / .otf) para importar</div>
+<script>
+const DATA = __DATA__;
+const BUNDLED = __BUNDLED__;
+const NB = BUNDLED.length;
+const UBASE = 2 + DATA.length;
+const hex = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS_FAV='cp_favs', LS_REC='cp_recent';
+function readArr(k){try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[];}catch(e){return [];}}
+let favs=new Set(readArr(LS_FAV)), recent=readArr(LS_REC), sel=null, userFonts=[], curFont=null;
+const grid=document.getElementById('grid'), sidebar=document.getElementById('sidebar'),
+      search=document.getElementById('search'), toast=document.getElementById('toast'),
+      inspector=document.getElementById('inspector'), fileInput=document.getElementById('fileInput'),
+      dropEl=document.getElementById('drop');
+let activeCat=2;
+
+const NAMEIDX={}; DATA.forEach(c=>c.i.forEach(([ch,nm])=>NAMEIDX[ch]=nm));
+const nameOf=ch=>NAMEIDX[ch]||('U+'+hex(ch));
+function charLabel(cp){const ch=String.fromCodePoint(cp);if(NAMEIDX[ch])return NAMEIDX[ch];
+  if((cp>=0xE000&&cp<=0xF8FF)||(cp>=0xF0000))return 'Ícone privado · U+'+cp.toString(16).toUpperCase();
+  return 'U+'+cp.toString(16).toUpperCase().padStart(4,'0');}
+
+/* ---------- cmap parser (sfnt: ttf/otf/ttc) ---------- */
+function parseCmap(buf){
+  try{
+    const dv=new DataView(buf); let off=0; const tag=dv.getUint32(0);
+    if(tag===0x74746366) off=dv.getUint32(12);           // 'ttcf' -> 1a fonte
+    const numTables=dv.getUint16(off+4); let cmapOff=0;
+    for(let i=0;i<numTables;i++){const rec=off+12+i*16;
+      if(dv.getUint32(rec)===0x636d6170){cmapOff=dv.getUint32(rec+8);break;}}
+    if(!cmapOff)return [];
+    const n=dv.getUint16(cmapOff+2); let best=0,bestFmt=-1;
+    for(let i=0;i<n;i++){const so=dv.getUint32(cmapOff+4+i*8+4); const fmt=dv.getUint16(cmapOff+so);
+      if(fmt===12){best=cmapOff+so;bestFmt=12;} else if(fmt===4&&bestFmt<4){best=cmapOff+so;bestFmt=4;}}
+    const cps=new Set();
+    if(bestFmt===12){const ng=dv.getUint32(best+12); let p=best+16;
+      for(let g=0;g<ng;g++){const s=dv.getUint32(p),e=dv.getUint32(p+4);p+=12;
+        for(let c=s;c<=e&&(c-s)<20000;c++)cps.add(c);}}
+    else if(bestFmt===4){const segX2=dv.getUint16(best+6),seg=segX2/2; const endO=best+14, startO=endO+segX2+2;
+      for(let i=0;i<seg;i++){const end=dv.getUint16(endO+i*2), start=dv.getUint16(startO+i*2);
+        if(start===0xFFFF)continue; for(let c=start;c<=end;c++)cps.add(c);}}
+    cps.delete(0);
+    return [...cps].filter(c=>c>=0x20&&c!==0x7F).sort((a,b)=>a-b);
+  }catch(e){return [];}
+}
+
+/* ---------- IndexedDB ---------- */
+let db=null;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('charpicker',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('fonts',{keyPath:'id'});};
+  r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);});}
+function idbPut(rec){return new Promise((res,rej)=>{const tx=db.transaction('fonts','readwrite');
+  tx.objectStore('fonts').put(rec); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);});}
+function idbAll(){return new Promise(res=>{const tx=db.transaction('fonts','readonly');
+  const rq=tx.objectStore('fonts').getAll(); rq.onsuccess=()=>res(rq.result||[]); rq.onerror=()=>res([]);});}
+function idbDel(id){return new Promise(res=>{const tx=db.transaction('fonts','readwrite');
+  tx.objectStore('fonts').delete(id); tx.oncomplete=()=>res();});}
+
+/* ---------- import de fonte ---------- */
+async function addFontCore(buf, label, id){
+  const cps=parseCmap(buf);
+  if(!cps.length) throw new Error('Não consegui ler a tabela de glifos (use .ttf/.otf/.ttc).');
+  const family='imp_'+id;
+  const face=new FontFace(family, buf.slice(0));
+  await face.load(); document.fonts.add(face);
+  const items=cps.slice(0,8000).map(c=>[String.fromCodePoint(c), charLabel(c)]);
+  userFonts.push({id,label,family,face,items}); return items.length;
+}
+async function importFile(file){
+  if(!/\.(ttf|otf|ttc)$/i.test(file.name)){showToast('','formato não suportado: '+file.name);return;}
+  const buf=await file.arrayBuffer();
+  const id='f'+Date.now()+Math.floor(Math.random()*1e5);
+  const label=file.name.replace(/\.(ttf|otf|ttc)$/i,'');
+  try{
+    const n=await addFontCore(buf,label,id);
+    await idbPut({id,label,buf});
+    buildSidebar(); select(UBASE+NB+userFonts.length-1);
+    showToast('','“'+label+'” · '+n+' glifos');
+  }catch(e){ showToast('', e.message||'falha ao importar'); }
+}
+async function removeFont(id){
+  const k=userFonts.findIndex(f=>f.id===id); if(k<0)return;
+  try{document.fonts.delete(userFonts[k].face);}catch(e){}
+  userFonts.splice(k,1); await idbDel(id);
+  if(activeCat>=UBASE) select(2); else buildSidebar();
+}
+
+/* ---------- sidebar ---------- */
+const COLL=[{t:'Recentes',ic:'◷'},{t:'Favoritos',ic:'★'}];
+function head(t){const h=document.createElement('div');h.className='sb-head';h.textContent=t;return h;}
+function sbRow(c,idx,opts){
+  opts=opts||{};
+  const r=document.createElement('div');r.className='sb-row'+(idx===activeCat?' on':'')+(opts.add?' sb-add':'');
+  r.dataset.idx=idx; r.setAttribute('role','tab'); r.tabIndex=0;
+  const cnt = opts.add ? '' : (c.i?c.i.length:(c.items?c.items.length:(idx===0?recent.length:favs.size)));
+  r.innerHTML='<div class="sb-ic">'+c.ic+'</div><div class="sb-tx">'+esc(c.t)+'</div>'+
+              (opts.removable?'<div class="sb-x" title="Remover">✕</div>':'')+
+              (cnt!==''?'<div class="sb-ct">'+cnt+'</div>':'');
+  r.onclick=()=>{search.value=''; opts.add?fileInput.click():select(idx);};
+  if(opts.removable){r.querySelector('.sb-x').onclick=ev=>{ev.stopPropagation();removeFont(opts.fid);};}
+  r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();r.click();}});
+  return r;
+}
+function buildSidebar(){
+  sidebar.innerHTML='';
+  sidebar.appendChild(head('Coleções'));
+  COLL.forEach((c,i)=>sidebar.appendChild(sbRow(c,i)));
+  sidebar.appendChild(head('Categorias'));
+  DATA.forEach((c,i)=>sidebar.appendChild(sbRow(c,i+2)));
+  if(NB){ sidebar.appendChild(head('Fontes incluídas'));
+    BUNDLED.forEach((f,k)=>sidebar.appendChild(sbRow({t:f.t,ic:'✣',items:f.items},UBASE+k))); }
+  sidebar.appendChild(head('Minhas fontes'));
+  userFonts.forEach((f,k)=>sidebar.appendChild(sbRow({t:f.label,ic:'ꟿ',items:f.items},UBASE+NB+k,{removable:true,fid:f.id})));
+  sidebar.appendChild(sbRow({t:'Importar fonte…',ic:'+'},-1,{add:true}));
+}
+function itemsFor(i){
+  if(i===0)return recent.map(c=>[c,nameOf(c)]);
+  if(i===1)return [...favs].map(c=>[c,nameOf(c)]);
+  if(i<UBASE)return DATA[i-2].i;
+  const r=i-UBASE;
+  if(r<NB)return BUNDLED[r].items;
+  return (userFonts[r-NB]||{items:[]}).items;
+}
+function famFor(i){ if(i<UBASE)return null; const r=i-UBASE;
+  return r<NB?BUNDLED[r].fam:(userFonts[r-NB]?userFonts[r-NB].family:null); }
+
+/* ---------- grid ---------- */
+function render(items){
+  grid.classList.toggle('userfont', !!curFont);
+  if(curFont) grid.style.setProperty('--cf','"'+curFont+'"'); else grid.style.removeProperty('--cf');
+  grid.innerHTML='';
+  if(!items.length){grid.innerHTML='<div id="empty">nada aqui</div>';return;}
+  const CAP=8000, frag=document.createDocumentFragment();
+  for(const [ch,nm] of items.slice(0,CAP)){
+    const d=document.createElement('div');d.className='cell'+(favs.has(ch)?' fav':'');
+    d.textContent=ch;d.tabIndex=0;d.dataset.ch=ch;d.dataset.nm=nm;
+    d.setAttribute('role','option');d.setAttribute('aria-label',nm+' '+ch);
+    frag.appendChild(d);
+  }
+  grid.appendChild(frag);
+  if(items.length>CAP){const n=document.createElement('div');n.id='empty';
+    n.textContent='mostrando os primeiros '+CAP+' de '+items.length+' — refine a busca';grid.appendChild(n);}
+}
+function select(i){
+  activeCat=i;
+  curFont=famFor(i);
+  [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.toggle('on',+r.dataset.idx===i));
+  render(itemsFor(i)); grid.scrollTop=0;
+}
+
+/* ---------- inspector ---------- */
+function updateInspector(ch,nm){
+  sel=ch; const cp=ch.codePointAt(0), h=hex(ch), ech=esc(ch);
+  const gstyle = curFont ? ' style="font-family:&quot;'+curFont+'&quot;,var(--font)"' : '';
+  let vars='';
+  const fonts = curFont ? [['esta fonte','"'+curFont+'"'],['Symbola','Symbola'],['Quivira','Quivira']]
+                        : [['Symbola','Symbola'],['Quivira','Quivira'],['Apple Symbols','Apple Symbols'],['STIXGeneral','STIXGeneral']];
+  fonts.forEach(([lab,fam])=>{vars+='<div class="vsw"><div class="vg" style="font-family:'+fam+',UD">'+ech+'</div><div class="vl">'+esc(lab)+'</div></div>';});
+  const forms=[['U+'+h,'U+'+h],['&amp;#'+cp+';','&#'+cp+';'],['&amp;#x'+h+';','&#x'+h+';'],['\\u'+h,'\\u'+h],['CSS \\'+h,'\\'+h+' ']];
+  const chips=forms.map((f,i)=>'<button class="chip" data-i="'+i+'">'+f[0]+'</button>').join('');
+  inspector.innerHTML=
+    '<div id="insGlyph"'+gstyle+'>'+ech+'</div>'+
+    '<div id="insName">'+esc(nm)+'</div>'+
+    '<div id="insMeta">U+'+h+' &nbsp;·&nbsp; &amp;#'+cp+'; &nbsp;·&nbsp; &amp;#x'+h+';</div>'+
+    '<div class="ins-btns"><button class="ibtn primary" id="ibCopy">Copiar caractere</button>'+
+      '<button class="ibtn ghost" id="ibFav">'+(favs.has(ch)?'★ Favorito':'☆ Favoritar')+'</button></div>'+
+    '<div class="ins-sec">Copiar como</div><div id="insChips">'+chips+'</div>'+
+    '<div class="ins-sec">Variações de fonte</div><div id="insVars">'+vars+'</div>';
+  document.getElementById('ibCopy').onclick=()=>copy(ch);
+  document.getElementById('ibFav').onclick=()=>{toggleFav(ch);updateInspector(ch,nm);};
+  inspector.querySelectorAll('.chip').forEach(b=>b.onclick=()=>copyText(forms[+b.dataset.i][1]));
+  inspector.querySelectorAll('.vsw').forEach(v=>v.onclick=()=>copy(ch));
+}
+
+/* ---------- copiar ---------- */
+function writeClip(t){return (navigator.clipboard&&window.isSecureContext)?navigator.clipboard.writeText(t):Promise.reject();}
+function fallbackCopy(t,ok){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.focus();ta.select();let s=false;try{s=document.execCommand('copy');}catch(e){}ta.remove();
+  if(s)ok&&ok();else showToast('','falhou copiar');}
+function recordRecent(ch){recent=[ch,...recent.filter(x=>x!==ch)].slice(0,60);localStorage.setItem(LS_REC,JSON.stringify(recent));
+  const r=sidebar.querySelector('.sb-row[data-idx="0"] .sb-ct');if(r)r.textContent=recent.length;
+  if(activeCat===0)render(itemsFor(0));}
+function onCopied(ch){showToast(ch,'copiado');recordRecent(ch);}
+function copy(ch){writeClip(ch).then(()=>onCopied(ch)).catch(()=>fallbackCopy(ch,()=>onCopied(ch)));}
+function copyText(t){writeClip(t).then(()=>showToast('',t+' copiado')).catch(()=>fallbackCopy(t,()=>showToast('',t+' copiado')));}
+function toggleFav(ch){if(favs.has(ch))favs.delete(ch);else favs.add(ch);localStorage.setItem(LS_FAV,JSON.stringify([...favs]));
+  const r=sidebar.querySelector('.sb-row[data-idx="1"] .sb-ct');if(r)r.textContent=favs.size;
+  if(activeCat===1)render(itemsFor(1));
+  else{const c=grid.querySelector('.cell[data-ch="'+CSS.escape(ch)+'"]');if(c)c.classList.toggle('fav',favs.has(ch));}}
+let tT;function showToast(g,m){toast.textContent='';
+  if(g){const s=document.createElement('span');s.className='tg';s.textContent=g;toast.appendChild(s);toast.appendChild(document.createTextNode(' '));}
+  toast.appendChild(document.createTextNode(m));
+  toast.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>toast.classList.remove('show'),1150);}
+
+/* ---------- eventos ---------- */
+grid.addEventListener('click',e=>{const c=e.target.closest('.cell');if(c)copy(c.dataset.ch);});
+grid.addEventListener('contextmenu',e=>{const c=e.target.closest('.cell');if(c){e.preventDefault();toggleFav(c.dataset.ch);}});
+grid.addEventListener('focusin',e=>{const c=e.target.closest('.cell');if(c)updateInspector(c.dataset.ch,c.dataset.nm);});
+grid.addEventListener('mouseover',e=>{const c=e.target.closest('.cell');if(c)updateInspector(c.dataset.ch,c.dataset.nm);});
+
+document.getElementById('impBtn').onclick=()=>fileInput.click();
+fileInput.addEventListener('change',async e=>{for(const f of e.target.files)await importFile(f);fileInput.value='';});
+let dc=0;
+window.addEventListener('dragenter',e=>{e.preventDefault();dc++;dropEl.classList.add('show');});
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('dragleave',e=>{dc--;if(dc<=0)dropEl.classList.remove('show');});
+window.addEventListener('drop',async e=>{e.preventDefault();dc=0;dropEl.classList.remove('show');
+  for(const f of e.dataTransfer.files)await importFile(f);});
+
+let sT;search.addEventListener('input',()=>{clearTimeout(sT);sT=setTimeout(doSearch,110);});
+function doSearch(){const raw=search.value.trim(), q=raw.toLowerCase();
+  if(!q){select(activeCat<2?2:activeCat);return;}
+  [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.remove('on'));
+  curFont=null; const res=[], qhex=q.replace(/^(u\+|0x|&#x|\\u)/,'').replace(/;$/,'');
+  for(const c of DATA)for(const [ch,nm] of c.i){
+    if(ch===raw||nm.toLowerCase().includes(q)||hex(ch).toLowerCase().includes(qhex)){res.push([ch,nm]);if(res.length>=8000)break;}}
+  render(res);}
+
+document.getElementById('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x===b));
+  document.body.classList.toggle('mono',b.dataset.mode==='mono');});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&document.activeElement!==search){e.preventDefault();search.focus();return;}
+  if(e.key==='Escape'){search.value='';search.blur();select(activeCat<2?2:activeCat);return;}
+  if(document.activeElement===search)return;
+  const cells=[...grid.querySelectorAll('.cell')];if(!cells.length)return;
+  const cur=document.activeElement.classList&&document.activeElement.classList.contains('cell')?cells.indexOf(document.activeElement):-1;
+  const cols=Math.max(1,Math.floor((grid.clientWidth-28+8)/(58+8)));
+  let ni=cur;
+  if(e.key==='ArrowRight')ni=cur+1;else if(e.key==='ArrowLeft')ni=cur-1;
+  else if(e.key==='ArrowDown')ni=cur+cols;else if(e.key==='ArrowUp')ni=cur-cols;
+  else if(e.key==='Enter'&&cur>=0){copy(cells[cur].dataset.ch);return;} else return;
+  e.preventDefault();if(ni<0)ni=0;if(ni>=cells.length)ni=cells.length-1;cells[ni].focus();});
+
+/* ---------- start ---------- */
+document.body.classList.add('mono');
+buildSidebar(); select(2);
+(async()=>{ try{ db=await openDB(); const recs=await idbAll();
+  for(const r of recs){ try{ await addFontCore(r.buf, r.label, r.id);}catch(e){} }
+  if(userFonts.length) buildSidebar();
+}catch(e){} })();
+</script>
+</body>
+</html>
+"""
+
+out_dir=os.path.expanduser("~/Documents/caracteres" if PUBLIC else "~/Downloads/CharPicker")
+os.makedirs(out_dir,exist_ok=True)
+html_out=(TEMPLATE.replace("__FONTFACE__",FONTFACE_CSS)
+                  .replace("__BUNDLED__",BUNDLED_JSON)
+                  .replace("__DATA__",DATA_JSON))
+path=os.path.join(out_dir,"index.html")
+open(path,"w",encoding="utf-8").write(html_out)
+print("Categorias:",len(data),"| Caracteres:",total)
+print("Fontes embutidas:",len(bundled),"| glifos embutidos:",sum(len(b['items']) for b in bundled),"|",emb_kb//1024,"MB de fonte")
+print("HTML:",round(len(html_out)/1024/1024,1),"MB |",path)
