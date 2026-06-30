@@ -249,11 +249,10 @@ __FONTFACE__
   .chip{border:.5px solid var(--cell-b);background:var(--field);color:var(--txt);border-radius:7px;padding:5px 9px;
     font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;transition:.12s;}
   .chip:hover{background:var(--cell-h);}
-  #insVars{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;}
-  .vsw{background:var(--field);border-radius:9px;padding:8px 4px 5px;text-align:center;cursor:pointer;transition:.12s;}
-  .vsw:hover{background:var(--cell-h);}
-  .vg{font-size:30px;line-height:1.1;height:38px;display:flex;align-items:center;justify-content:center;color:var(--txt);}
-  .vl{font-size:9.5px;color:var(--txt2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #insVars{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;width:100%;}
+  .vsw{aspect-ratio:1;background:var(--field);border-radius:8px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:.12s;font-size:23px;line-height:1;color:var(--txt);overflow:hidden;}
+  .vsw:hover{background:var(--cell-h);transform:scale(1.08);}
   #insEmpty{color:var(--txt3);font-size:13px;text-align:center;margin-top:60px;}
 
   #toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,16px);background:rgba(40,40,42,.92);color:#fff;
@@ -294,6 +293,14 @@ const NB = BUNDLED.length;
 const UBASE = 2 + DATA.length;
 const hex = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VARFONTS=[['Apple Symbols','Apple Symbols'],['Symbola','Symbola'],['Quivira','Quivira'],['STIX','STIXGeneral'],
+ ['Noto Symbols 2','Noto Sans Symbols 2'],['Zapf Dingbats','Zapf Dingbats'],['Noto Emoji','Noto Emoji'],
+ ['Apple Color Emoji','Apple Color Emoji'],['Unifont','Unifont'],['Helvetica Neue','Helvetica Neue'],['Arial','Arial'],
+ ['Verdana','Verdana'],['Trebuchet','Trebuchet MS'],['Gill Sans','Gill Sans'],['Futura','Futura'],['Optima','Optima'],
+ ['Avenir Next','Avenir Next'],['Times','Times New Roman'],['Georgia','Georgia'],['Palatino','Palatino'],
+ ['Hoefler','Hoefler Text'],['Baskerville','Baskerville'],['New York','New York'],['Menlo','Menlo'],['Monaco','Monaco'],
+ ['Courier','Courier New'],['SF Mono','SF Mono'],['PT Mono','PT Mono'],['Chancery','Apple Chancery'],['Zapfino','Zapfino'],
+ ['Bradley','Bradley Hand'],['Chalkboard','Chalkboard SE'],['PingFang','PingFang SC'],['Hiragino','Hiragino Sans']];
 const LS_FAV='cp_favs', LS_REC='cp_recent';
 function readArr(k){try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[];}catch(e){return [];}}
 let favs=new Set(readArr(LS_FAV)), recent=readArr(LS_REC), sel=null, userFonts=[], curFont=null;
@@ -442,9 +449,8 @@ function updateInspector(ch,nm){
   sel=ch; const cp=ch.codePointAt(0), h=hex(ch), ech=esc(ch);
   const gstyle = curFont ? ' style="font-family:&quot;'+curFont+'&quot;,var(--font)"' : '';
   let vars='';
-  const fonts = curFont ? [['esta fonte','"'+curFont+'"'],['Symbola','Symbola'],['Quivira','Quivira']]
-                        : [['Symbola','Symbola'],['Quivira','Quivira'],['Apple Symbols','Apple Symbols'],['STIXGeneral','STIXGeneral']];
-  fonts.forEach(([lab,fam])=>{vars+='<div class="vsw"><div class="vg" style="font-family:'+fam+',UD">'+ech+'</div><div class="vl">'+esc(lab)+'</div></div>';});
+  const fonts = curFont ? [['(esta fonte)',curFont],...VARFONTS] : VARFONTS;
+  fonts.forEach(([lab,fam])=>{vars+='<div class="vsw" title="'+esc(lab)+'" style="font-family:&quot;'+esc(fam)+'&quot;,UD">'+ech+'</div>';});
   const forms=[['U+'+h,'U+'+h],['&amp;#'+cp+';','&#'+cp+';'],['&amp;#x'+h+';','&#x'+h+';'],['\\u'+h,'\\u'+h],['CSS \\'+h,'\\'+h+' ']];
   const chips=forms.map((f,i)=>'<button class="chip" data-i="'+i+'">'+f[0]+'</button>').join('');
   inspector.innerHTML=
@@ -454,11 +460,35 @@ function updateInspector(ch,nm){
     '<div class="ins-btns"><button class="ibtn primary" id="ibCopy">Copiar caractere</button>'+
       '<button class="ibtn ghost" id="ibFav">'+(favs.has(ch)?'★ Favorito':'☆ Favoritar')+'</button></div>'+
     '<div class="ins-sec">Copiar como</div><div id="insChips">'+chips+'</div>'+
-    '<div class="ins-sec">Variações de fonte</div><div id="insVars">'+vars+'</div>';
+    '<div class="ins-sec">Variações de fonte</div><div id="insVars">'+vars+'</div>'+
+    (('queryLocalFonts' in window)?'<button class="ibtn ghost" id="ibAll" style="margin-top:8px">＋ Todas as fontes do sistema</button>':'');
   document.getElementById('ibCopy').onclick=()=>copy(ch);
   document.getElementById('ibFav').onclick=()=>{toggleFav(ch);updateInspector(ch,nm);};
   inspector.querySelectorAll('.chip').forEach(b=>b.onclick=()=>copyText(forms[+b.dataset.i][1]));
   inspector.querySelectorAll('.vsw').forEach(v=>v.onclick=()=>copy(ch));
+  const ab=document.getElementById('ibAll'); if(ab) ab.onclick=()=>showAllFonts(ch,ab);
+}
+let LOCALFAMS=null;
+async function showAllFonts(ch,btn){
+  btn.disabled=true; btn.textContent='Carregando…';
+  try{
+    if(!LOCALFAMS){const arr=await window.queryLocalFonts();
+      LOCALFAMS=[...new Set(arr.map(f=>f.family))].sort((a,b)=>a.localeCompare(b));}
+    const vars=document.getElementById('insVars'); if(!vars)return;
+    vars.innerHTML='';
+    const cv=document.createElement('canvas');cv.width=cv.height=26;const x=cv.getContext('2d');
+    const seen=new Set();
+    for(const fam of LOCALFAMS){
+      const ff=fam.replace(/["\\]/g,'');
+      x.clearRect(0,0,26,26);x.font='18px "'+ff+'"';x.textBaseline='top';x.fillText(ch,3,3);
+      const sig=cv.toDataURL();
+      if(seen.has(sig))continue; seen.add(sig);
+      const d=document.createElement('div');d.className='vsw';d.title=fam;
+      d.style.fontFamily='"'+ff+'",UD';d.textContent=ch;d.onclick=()=>copy(ch);
+      vars.appendChild(d);
+    }
+    btn.textContent=seen.size+' variações · '+LOCALFAMS.length+' fontes';
+  }catch(e){ btn.textContent='Sem permissão de fontes'; btn.disabled=false; }
 }
 
 /* ---------- copiar ---------- */
