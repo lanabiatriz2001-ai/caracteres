@@ -640,6 +640,9 @@ buildSidebar(); select(firstVisibleCat());
   for(const r of recs){ try{ await addFontCore(r.buf, r.label, r.id);}catch(e){} }
   if(userFonts.length) buildSidebar();
 }catch(e){} })();
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 </script>
 </body>
 </html>
