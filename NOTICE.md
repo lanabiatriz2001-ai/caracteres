@@ -45,6 +45,21 @@ This repository additionally **bundles third-party icon fonts**. These fonts are
 - **License:** Public Domain
 - **Official URL:** —
 
+### Tabler Icons
+- **Author / Owner:** Paweł Kuna & contributors
+- **License:** MIT License (`MIT`)
+- **Official URL:** https://github.com/tabler/tabler-icons
+
+### Phosphor Icons
+- **Author / Owner:** Phosphor Icons (Tobias Fried, Helena Zhang)
+- **License:** MIT License (`MIT`)
+- **Official URL:** https://github.com/phosphor-icons/web
+
+### Bootstrap Icons
+- **Author / Owner:** The Bootstrap Authors
+- **License:** MIT License (`MIT`)
+- **Official URL:** https://github.com/twbs/icons
+
 ---
 
 Each font's full license text is retained alongside its files where required by the respective license.

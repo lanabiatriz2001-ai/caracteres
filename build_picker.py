@@ -7,7 +7,8 @@ PUBLIC = 'public' in sys.argv
 # fontes comprovadamente redistribuiveis (Apache/OFL/MIT/dominio publico)
 FREE = {"MaterialSymbolsOutlined-Regular.ttf","_MaterialSymbolsRounded-Regular.ttf","_MaterialSymbolsSharp-Regular.ttf",
         "_MaterialIcons-Regular.ttf","FontAwesome.otf","devicons-regular.ttf","octicons-regular.ttf",
-        "CATPfeile.ttf","Arrows.ttf"}
+        "CATPfeile.ttf","Arrows.ttf",
+        "tabler-icons.ttf","Phosphor.ttf","bootstrap-icons.ttf"}
 
 CATS = [
     ("Pictogramas", "☺", [(0x1F300,0x1F5FF),(0x1F600,0x1F64F),(0x1F680,0x1F6FF),(0x1F900,0x1F9FF),(0x1FA70,0x1FAFF),(0x2600,0x26FF)]),
@@ -64,6 +65,9 @@ CURATED=[
  ("Octicons","octicons-regular.ttf"),
  ("Pomicons","pomicons-regular.ttf"),
  ("Programming Languages","programming-languages.ttf"),
+ ("Tabler Icons","tabler-icons.ttf"),
+ ("Phosphor","Phosphor.ttf"),
+ ("Bootstrap Icons","bootstrap-icons.ttf"),
  ("Estudo Símbolos","EstudoSimbolos.ttf"),
  ("Document Symbols","DocumentSymbols.ttf"),
  ("Check Icons","_CheckIcons.ttf"),

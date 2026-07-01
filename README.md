@@ -47,6 +47,9 @@ O projeto já vem com fontes de ícones gratuitas e de licença permissiva:
 - **Octicons** — MIT
 - **CAT Pfeile** — OFL-1.1
 - **Arrows** — domínio público
+- **Tabler Icons** — MIT
+- **Phosphor** — MIT
+- **Bootstrap Icons** — MIT
 
 ## Build
 
