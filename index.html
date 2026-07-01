@@ -92,6 +92,11 @@
   .sb-row.on .sb-x{color:rgba(255,255,255,.85);}
   .sb-add{color:var(--accent);font-weight:500;}
   .sb-add .sb-ic{color:var(--accent);background:var(--accent-soft);}
+  .sb-hid{opacity:.5;}
+  .sb-hid:hover{opacity:1;background:var(--cell-h);}
+  .sb-plus{width:18px;height:18px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+    color:var(--accent);font-size:14px;flex:0 0 auto;}
+  .sb-hid:hover .sb-plus{background:var(--accent-soft);}
 
   #grid{grid-row:2;overflow-y:auto;padding:14px;display:grid;gap:8px;align-content:start;
     grid-template-columns:repeat(auto-fill,minmax(58px,1fr));background:var(--win);}
@@ -300,17 +305,29 @@ function firstVisibleCat(){for(let i=0;i<DATA.length;i++)if(!hiddenCats.has(DATA
 function hideCat(t){hiddenCats.add(t);saveHideCats();
   if(activeCat===3+DATA.findIndex(c=>c.t===t)) select(firstVisibleCat());
   buildSidebar();}
+function showCat(t){hiddenCats.delete(t);saveHideCats();buildSidebar();}
 function buildSidebar(){
   sidebar.innerHTML='';
   sidebar.appendChild(head('Coleções'));
   COLL.forEach((c,i)=>sidebar.appendChild(sbRow(c,i)));
   sidebar.appendChild(head('Categorias'));
   DATA.forEach((c,i)=>{ if(!hiddenCats.has(c.t)) sidebar.appendChild(sbRow(c,i+3,{catHide:c.t})); });
-  if(hiddenCats.size){const r=document.createElement('div');r.className='sb-row sb-add';r.tabIndex=0;r.setAttribute('role','button');
-    r.innerHTML='<div class="sb-ic">⊕</div><div class="sb-tx">Restaurar '+hiddenCats.size+' oculta(s)</div>';
-    r.onclick=()=>{hiddenCats.clear();saveHideCats();buildSidebar();};
-    r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();r.click();}});
-    sidebar.appendChild(r);}
+  if(hiddenCats.size){
+    sidebar.appendChild(head('Categorias ocultas'));
+    DATA.forEach(c=>{ if(!hiddenCats.has(c.t))return;
+      const r=document.createElement('div');r.className='sb-row sb-hid';r.tabIndex=0;r.setAttribute('role','button');r.title='Restaurar '+c.t;
+      r.innerHTML='<div class="sb-ic">'+c.ic+'</div><div class="sb-tx">'+esc(c.t)+'</div><div class="sb-plus">＋</div>';
+      const restore=ev=>{if(ev)ev.stopPropagation();showCat(c.t);};
+      r.onclick=restore;
+      r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();restore();}});
+      sidebar.appendChild(r);
+    });
+    if(hiddenCats.size>1){const all=document.createElement('div');all.className='sb-row sb-add';all.tabIndex=0;all.setAttribute('role','button');
+      all.innerHTML='<div class="sb-ic">⊕</div><div class="sb-tx">Restaurar todas</div>';
+      all.onclick=()=>{hiddenCats.clear();saveHideCats();buildSidebar();};
+      all.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();all.click();}});
+      sidebar.appendChild(all);}
+  }
   if(NB){ sidebar.appendChild(head('Fontes incluídas'));
     BUNDLED.forEach((f,k)=>sidebar.appendChild(sbRow({t:f.t,ic:'✣',items:f.items},UBASE+k))); }
   sidebar.appendChild(head('Minhas fontes'));
