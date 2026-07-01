@@ -249,6 +249,11 @@ __FONTFACE__
   .chip{border:.5px solid var(--cell-b);background:var(--field);color:var(--txt);border-radius:7px;padding:5px 9px;
     font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;transition:.12s;}
   .chip:hover{background:var(--cell-h);}
+  .ins-row{display:flex;flex-wrap:wrap;gap:7px;width:100%;align-items:center;}
+  .clab{display:flex;align-items:center;gap:6px;background:var(--field);color:var(--txt);border-radius:8px;
+    padding:4px 9px;font-size:12px;cursor:pointer;}
+  .clab input[type=color]{width:20px;height:20px;border:none;background:none;padding:0;cursor:pointer;border-radius:5px;}
+  .hint{font-size:10.5px;color:var(--txt3);width:100%;margin-top:6px;line-height:1.3;}
   #insVars{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px;width:100%;}
   .vsw{background:var(--field);border-radius:9px;padding:8px 4px 5px;display:flex;flex-direction:column;align-items:center;
     cursor:pointer;transition:.12s;overflow:hidden;}
@@ -293,7 +298,7 @@ __FONTFACE__
 const DATA = __DATA__;
 const BUNDLED = __BUNDLED__;
 const NB = BUNDLED.length;
-const UBASE = 2 + DATA.length;
+const UBASE = 3 + DATA.length;
 const hex = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const VARFONTS=[['Apple Symbols','Apple Symbols'],['Symbola','Symbola'],['Quivira','Quivira'],['STIX','STIXGeneral'],
@@ -304,14 +309,23 @@ const VARFONTS=[['Apple Symbols','Apple Symbols'],['Symbola','Symbola'],['Quivir
  ['Hoefler','Hoefler Text'],['Baskerville','Baskerville'],['New York','New York'],['Menlo','Menlo'],['Monaco','Monaco'],
  ['Courier','Courier New'],['SF Mono','SF Mono'],['PT Mono','PT Mono'],['Chancery','Apple Chancery'],['Zapfino','Zapfino'],
  ['Bradley','Bradley Hand'],['Chalkboard','Chalkboard SE'],['PingFang','PingFang SC'],['Hiragino','Hiragino Sans']];
-const LS_FAV='cp_favs', LS_REC='cp_recent';
+const LS_FAV='cp_favs', LS_REC='cp_recent', LS_HIDE='cp_hidden', LS_COLOR='cp_colors';
 function readArr(k){try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[];}catch(e){return [];}}
-let favs=new Set(readArr(LS_FAV)), recent=readArr(LS_REC), sel=null, userFonts=[], curFont=null;
+function readObj(k){try{const v=JSON.parse(localStorage.getItem(k));return (v&&typeof v==='object'&&!Array.isArray(v))?v:{};}catch(e){return {};}}
+const okColor=v=>/^#[0-9a-fA-F]{3,8}$/.test(v);
+const toRRGGBB=h=>{if(!okColor(h))return null;let s=h.slice(1);
+  if(s.length===3)s=s.split('').map(c=>c+c).join('');
+  else if(s.length===4)s=s.slice(0,3).split('').map(c=>c+c).join('');
+  else if(s.length>=6)s=s.slice(0,6);else return null;
+  return '#'+s.toLowerCase();};
+let favs=new Set(readArr(LS_FAV)), recent=readArr(LS_REC), hidden=new Set(readArr(LS_HIDE)), colors=readObj(LS_COLOR), sel=null, userFonts=[], curFont=null;
+function saveHidden(){localStorage.setItem(LS_HIDE,JSON.stringify([...hidden]));}
+function saveColors(){localStorage.setItem(LS_COLOR,JSON.stringify(colors));}
 const grid=document.getElementById('grid'), sidebar=document.getElementById('sidebar'),
       search=document.getElementById('search'), toast=document.getElementById('toast'),
       inspector=document.getElementById('inspector'), fileInput=document.getElementById('fileInput'),
       dropEl=document.getElementById('drop');
-let activeCat=2;
+let activeCat=3;
 
 const NAMEIDX={}; DATA.forEach(c=>c.i.forEach(([ch,nm])=>NAMEIDX[ch]=nm));
 const nameOf=ch=>NAMEIDX[ch]||('U+'+hex(ch));
@@ -381,17 +395,17 @@ async function removeFont(id){
   const k=userFonts.findIndex(f=>f.id===id); if(k<0)return;
   try{document.fonts.delete(userFonts[k].face);}catch(e){}
   userFonts.splice(k,1); await idbDel(id);
-  if(activeCat>=UBASE) select(2); else buildSidebar();
+  if(activeCat>=UBASE) select(3); else buildSidebar();
 }
 
 /* ---------- sidebar ---------- */
-const COLL=[{t:'Recentes',ic:'◷'},{t:'Favoritos',ic:'★'}];
+const COLL=[{t:'Recentes',ic:'◷'},{t:'Favoritos',ic:'★'},{t:'Ocultos',ic:'⊘'}];
 function head(t){const h=document.createElement('div');h.className='sb-head';h.textContent=t;return h;}
 function sbRow(c,idx,opts){
   opts=opts||{};
   const r=document.createElement('div');r.className='sb-row'+(idx===activeCat?' on':'')+(opts.add?' sb-add':'');
   r.dataset.idx=idx; r.setAttribute('role','tab'); r.tabIndex=0;
-  const cnt = opts.add ? '' : (c.i?c.i.length:(c.items?c.items.length:(idx===0?recent.length:favs.size)));
+  const cnt = opts.add ? '' : (c.i?c.i.length:(c.items?c.items.length:(idx===0?notHidden(recent).length:idx===1?notHidden([...favs]).length:hidden.size)));
   r.innerHTML='<div class="sb-ic">'+c.ic+'</div><div class="sb-tx">'+esc(c.t)+'</div>'+
               (opts.removable?'<div class="sb-x" title="Remover">✕</div>':'')+
               (cnt!==''?'<div class="sb-ct">'+cnt+'</div>':'');
@@ -405,20 +419,22 @@ function buildSidebar(){
   sidebar.appendChild(head('Coleções'));
   COLL.forEach((c,i)=>sidebar.appendChild(sbRow(c,i)));
   sidebar.appendChild(head('Categorias'));
-  DATA.forEach((c,i)=>sidebar.appendChild(sbRow(c,i+2)));
+  DATA.forEach((c,i)=>sidebar.appendChild(sbRow(c,i+3)));
   if(NB){ sidebar.appendChild(head('Fontes incluídas'));
     BUNDLED.forEach((f,k)=>sidebar.appendChild(sbRow({t:f.t,ic:'✣',items:f.items},UBASE+k))); }
   sidebar.appendChild(head('Minhas fontes'));
   userFonts.forEach((f,k)=>sidebar.appendChild(sbRow({t:f.label,ic:'ꟿ',items:f.items},UBASE+NB+k,{removable:true,fid:f.id})));
   sidebar.appendChild(sbRow({t:'Importar fonte…',ic:'+'},-1,{add:true}));
 }
+const notHidden=arr=>arr.filter(x=>!hidden.has(Array.isArray(x)?x[0]:x));
 function itemsFor(i){
-  if(i===0)return recent.map(c=>[c,nameOf(c)]);
-  if(i===1)return [...favs].map(c=>[c,nameOf(c)]);
-  if(i<UBASE)return DATA[i-2].i;
+  if(i===0)return notHidden(recent).map(c=>[c,nameOf(c)]);
+  if(i===1)return notHidden([...favs]).map(c=>[c,nameOf(c)]);
+  if(i===2)return [...hidden].map(c=>[c,nameOf(c)]);
+  if(i<UBASE)return notHidden(DATA[i-3].i);
   const r=i-UBASE;
-  if(r<NB)return BUNDLED[r].items;
-  return (userFonts[r-NB]||{items:[]}).items;
+  if(r<NB)return notHidden(BUNDLED[r].items);
+  return notHidden((userFonts[r-NB]||{items:[]}).items);
 }
 function famFor(i){ if(i<UBASE)return null; const r=i-UBASE;
   return r<NB?BUNDLED[r].fam:(userFonts[r-NB]?userFonts[r-NB].family:null); }
@@ -433,6 +449,7 @@ function render(items){
   for(const [ch,nm] of items.slice(0,CAP)){
     const d=document.createElement('div');d.className='cell'+(favs.has(ch)?' fav':'');
     d.textContent=ch;d.tabIndex=0;d.dataset.ch=ch;d.dataset.nm=nm;
+    if(colors[ch]&&okColor(colors[ch]))d.style.color=colors[ch];
     d.setAttribute('role','option');d.setAttribute('aria-label',nm+' '+ch);
     frag.appendChild(d);
   }
@@ -450,7 +467,8 @@ function select(i){
 /* ---------- inspector ---------- */
 function updateInspector(ch,nm){
   sel=ch; const cp=ch.codePointAt(0), h=hex(ch), ech=esc(ch);
-  const gstyle = curFont ? ' style="font-family:&quot;'+curFont+'&quot;,var(--font)"' : '';
+  const stylep=(curFont?'font-family:&quot;'+esc(curFont)+'&quot;,var(--font);':'')+((colors[ch]&&okColor(colors[ch]))?'color:'+colors[ch]+';':'');
+  const gstyle = stylep?' style="'+stylep+'"':'';
   let vars='';
   const fonts = curFont ? [['(esta fonte)',curFont],...VARFONTS] : VARFONTS;
   fonts.forEach(([lab,fam])=>{vars+='<div class="vsw" title="'+esc(fam)+'" style="font-family:&quot;'+esc(fam)+'&quot;,UD"><div class="vg">'+ech+'</div><div class="vl">'+esc(lab)+'</div></div>';});
@@ -462,6 +480,13 @@ function updateInspector(ch,nm){
     '<div id="insMeta">U+'+h+' &nbsp;·&nbsp; &amp;#'+cp+'; &nbsp;·&nbsp; &amp;#x'+h+';</div>'+
     '<div class="ins-btns"><button class="ibtn primary" id="ibCopy">Copiar caractere</button>'+
       '<button class="ibtn ghost" id="ibFav">'+(favs.has(ch)?'★ Favorito':'☆ Favoritar')+'</button></div>'+
+    '<div class="ins-sec">Cor &amp; visibilidade</div>'+
+    '<div class="ins-row">'+
+      '<label class="clab"><input type="color" id="ibColor" value="'+((colors[ch]&&toRRGGBB(colors[ch]))||'#0a84ff')+'"> Colorir</label>'+
+      ((colors[ch])?'<button class="chip" id="ibNoColor">Remover cor</button>':'')+
+      '<button class="chip" id="ibHide">'+(hidden.has(ch)?'▣ Mostrar':'⊘ Ocultar')+'</button>'+
+    '</div>'+
+    ((cp>=0x1F000||(cp>=0x2600&&cp<=0x27BF))?'<div class="hint">A cor não afeta emoji colorido (troque para Mono)</div>':'')+
     '<div class="ins-sec">Copiar como</div><div id="insChips">'+chips+'</div>'+
     '<div class="ins-sec">Variações de fonte</div><div id="insVars">'+vars+'</div>'+
     (('queryLocalFonts' in window)?'<button class="ibtn ghost" id="ibAll" style="margin-top:8px">＋ Todas as fontes do sistema</button>':'');
@@ -470,7 +495,20 @@ function updateInspector(ch,nm){
   inspector.querySelectorAll('.chip').forEach(b=>b.onclick=()=>copyText(forms[+b.dataset.i][1]));
   inspector.querySelectorAll('.vsw').forEach(v=>v.onclick=()=>copy(ch));
   const ab=document.getElementById('ibAll'); if(ab) ab.onclick=()=>showAllFonts(ch,ab);
+  const cin=document.getElementById('ibColor'); if(cin){cin.oninput=()=>setColor(ch,cin.value); cin.onchange=()=>updateInspector(ch,nm);}
+  const nc=document.getElementById('ibNoColor'); if(nc) nc.onclick=()=>clearColor(ch,nm);
+  const hb=document.getElementById('ibHide'); if(hb) hb.onclick=()=>setHidden(ch,nm,!hidden.has(ch));
 }
+function setColor(ch,v){if(!okColor(v))return;colors[ch]=v;saveColors();
+  const c=grid.querySelector('.cell[data-ch="'+CSS.escape(ch)+'"]');if(c)c.style.color=v;
+  const ig=document.getElementById('insGlyph');if(ig)ig.style.color=v;}
+function clearColor(ch,nm){delete colors[ch];saveColors();
+  const c=grid.querySelector('.cell[data-ch="'+CSS.escape(ch)+'"]');if(c)c.style.color='';
+  updateInspector(ch,nm);}
+function setHidden(ch,nm,on){if(on)hidden.add(ch);else hidden.delete(ch);saveHidden();
+  buildSidebar();
+  if(search.value.trim())doSearch();else render(itemsFor(activeCat));
+  updateInspector(ch,nm);}
 let LOCALFAMS=null;
 async function showAllFonts(ch,btn){
   btn.disabled=true; btn.textContent='Carregando…';
@@ -532,10 +570,11 @@ window.addEventListener('drop',async e=>{e.preventDefault();dc=0;dropEl.classLis
 
 let sT;search.addEventListener('input',()=>{clearTimeout(sT);sT=setTimeout(doSearch,110);});
 function doSearch(){const raw=search.value.trim(), q=raw.toLowerCase();
-  if(!q){select(activeCat<2?2:activeCat);return;}
+  if(!q){select(activeCat<3?3:activeCat);return;}
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.remove('on'));
   curFont=null; const res=[], qhex=q.replace(/^(u\+|0x|&#x|\\u)/,'').replace(/;$/,'');
   for(const c of DATA)for(const [ch,nm] of c.i){
+    if(hidden.has(ch))continue;
     if(ch===raw||nm.toLowerCase().includes(q)||hex(ch).toLowerCase().includes(qhex)){res.push([ch,nm]);if(res.length>=8000)break;}}
   render(res);}
 
@@ -545,7 +584,7 @@ document.getElementById('seg').addEventListener('click',e=>{const b=e.target.clo
 
 document.addEventListener('keydown',e=>{
   if(e.key==='/'&&document.activeElement!==search){e.preventDefault();search.focus();return;}
-  if(e.key==='Escape'){search.value='';search.blur();select(activeCat<2?2:activeCat);return;}
+  if(e.key==='Escape'){search.value='';search.blur();select(activeCat<3?3:activeCat);return;}
   if(document.activeElement===search)return;
   const cells=[...grid.querySelectorAll('.cell')];if(!cells.length)return;
   const cur=document.activeElement.classList&&document.activeElement.classList.contains('cell')?cells.indexOf(document.activeElement):-1;
@@ -558,7 +597,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- start ---------- */
 document.body.classList.add('mono');
-buildSidebar(); select(2);
+buildSidebar(); select(3);
 (async()=>{ try{ db=await openDB(); const recs=await idbAll();
   for(const r of recs){ try{ await addFontCore(r.buf, r.label, r.id);}catch(e){} }
   if(userFonts.length) buildSidebar();
