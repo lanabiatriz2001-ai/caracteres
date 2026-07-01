@@ -254,6 +254,9 @@ __FONTFACE__
     padding:4px 9px;font-size:12px;cursor:pointer;}
   .clab input[type=color]{width:20px;height:20px;border:none;background:none;padding:0;cursor:pointer;border-radius:5px;}
   .hint{font-size:10.5px;color:var(--txt3);width:100%;margin-top:6px;line-height:1.3;}
+  .palette{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:8px;}
+  .csw{width:22px;height:22px;border-radius:50%;border:1px solid var(--hair);cursor:pointer;padding:0;transition:transform .1s;}
+  .csw:hover{transform:scale(1.15);}
   #insVars{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px;width:100%;}
   .vsw{background:var(--field);border-radius:9px;padding:8px 4px 5px;display:flex;flex-direction:column;align-items:center;
     cursor:pointer;transition:.12s;overflow:hidden;}
@@ -309,7 +312,7 @@ const VARFONTS=[['Apple Symbols','Apple Symbols'],['Symbola','Symbola'],['Quivir
  ['Hoefler','Hoefler Text'],['Baskerville','Baskerville'],['New York','New York'],['Menlo','Menlo'],['Monaco','Monaco'],
  ['Courier','Courier New'],['SF Mono','SF Mono'],['PT Mono','PT Mono'],['Chancery','Apple Chancery'],['Zapfino','Zapfino'],
  ['Bradley','Bradley Hand'],['Chalkboard','Chalkboard SE'],['PingFang','PingFang SC'],['Hiragino','Hiragino Sans']];
-const LS_FAV='cp_favs', LS_REC='cp_recent', LS_HIDE='cp_hidden', LS_COLOR='cp_colors';
+const LS_FAV='cp_favs', LS_REC='cp_recent', LS_HIDE='cp_hidden', LS_COLOR='cp_colors', LS_HIDECAT='cp_hidecats';
 function readArr(k){try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[];}catch(e){return [];}}
 function readObj(k){try{const v=JSON.parse(localStorage.getItem(k));return (v&&typeof v==='object'&&!Array.isArray(v))?v:{};}catch(e){return {};}}
 const okColor=v=>/^#[0-9a-fA-F]{3,8}$/.test(v);
@@ -318,9 +321,11 @@ const toRRGGBB=h=>{if(!okColor(h))return null;let s=h.slice(1);
   else if(s.length===4)s=s.slice(0,3).split('').map(c=>c+c).join('');
   else if(s.length>=6)s=s.slice(0,6);else return null;
   return '#'+s.toLowerCase();};
-let favs=new Set(readArr(LS_FAV)), recent=readArr(LS_REC), hidden=new Set(readArr(LS_HIDE)), colors=readObj(LS_COLOR), sel=null, userFonts=[], curFont=null;
+let favs=new Set(readArr(LS_FAV)), recent=readArr(LS_REC), hidden=new Set(readArr(LS_HIDE)), colors=readObj(LS_COLOR), hiddenCats=new Set(readArr(LS_HIDECAT)), sel=null, userFonts=[], curFont=null;
 function saveHidden(){localStorage.setItem(LS_HIDE,JSON.stringify([...hidden]));}
 function saveColors(){localStorage.setItem(LS_COLOR,JSON.stringify(colors));}
+function saveHideCats(){localStorage.setItem(LS_HIDECAT,JSON.stringify([...hiddenCats]));}
+const PALETTE=['#ff3b30','#ff9500','#ffcc00','#34c759','#00c7be','#0a84ff','#5856d6','#af52de','#ff2d55','#8e8e93','#000000','#ffffff'];
 const grid=document.getElementById('grid'), sidebar=document.getElementById('sidebar'),
       search=document.getElementById('search'), toast=document.getElementById('toast'),
       inspector=document.getElementById('inspector'), fileInput=document.getElementById('fileInput'),
@@ -395,7 +400,7 @@ async function removeFont(id){
   const k=userFonts.findIndex(f=>f.id===id); if(k<0)return;
   try{document.fonts.delete(userFonts[k].face);}catch(e){}
   userFonts.splice(k,1); await idbDel(id);
-  if(activeCat>=UBASE) select(3); else buildSidebar();
+  if(activeCat>=UBASE) select(firstVisibleCat()); else buildSidebar();
 }
 
 /* ---------- sidebar ---------- */
@@ -407,19 +412,29 @@ function sbRow(c,idx,opts){
   r.dataset.idx=idx; r.setAttribute('role','tab'); r.tabIndex=0;
   const cnt = opts.add ? '' : (c.i?c.i.length:(c.items?c.items.length:(idx===0?notHidden(recent).length:idx===1?notHidden([...favs]).length:hidden.size)));
   r.innerHTML='<div class="sb-ic">'+c.ic+'</div><div class="sb-tx">'+esc(c.t)+'</div>'+
-              (opts.removable?'<div class="sb-x" title="Remover">✕</div>':'')+
+              ((opts.removable||opts.catHide)?'<div class="sb-x" title="Ocultar">✕</div>':'')+
               (cnt!==''?'<div class="sb-ct">'+cnt+'</div>':'');
   r.onclick=()=>{search.value=''; opts.add?fileInput.click():select(idx);};
   if(opts.removable){r.querySelector('.sb-x').onclick=ev=>{ev.stopPropagation();removeFont(opts.fid);};}
+  if(opts.catHide){r.querySelector('.sb-x').onclick=ev=>{ev.stopPropagation();hideCat(opts.catHide);};}
   r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();r.click();}});
   return r;
 }
+function firstVisibleCat(){for(let i=0;i<DATA.length;i++)if(!hiddenCats.has(DATA[i].t))return 3+i;return 0;}
+function hideCat(t){hiddenCats.add(t);saveHideCats();
+  if(activeCat===3+DATA.findIndex(c=>c.t===t)) select(firstVisibleCat());
+  buildSidebar();}
 function buildSidebar(){
   sidebar.innerHTML='';
   sidebar.appendChild(head('Coleções'));
   COLL.forEach((c,i)=>sidebar.appendChild(sbRow(c,i)));
   sidebar.appendChild(head('Categorias'));
-  DATA.forEach((c,i)=>sidebar.appendChild(sbRow(c,i+3)));
+  DATA.forEach((c,i)=>{ if(!hiddenCats.has(c.t)) sidebar.appendChild(sbRow(c,i+3,{catHide:c.t})); });
+  if(hiddenCats.size){const r=document.createElement('div');r.className='sb-row sb-add';r.tabIndex=0;r.setAttribute('role','button');
+    r.innerHTML='<div class="sb-ic">⊕</div><div class="sb-tx">Restaurar '+hiddenCats.size+' oculta(s)</div>';
+    r.onclick=()=>{hiddenCats.clear();saveHideCats();buildSidebar();};
+    r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();r.click();}});
+    sidebar.appendChild(r);}
   if(NB){ sidebar.appendChild(head('Fontes incluídas'));
     BUNDLED.forEach((f,k)=>sidebar.appendChild(sbRow({t:f.t,ic:'✣',items:f.items},UBASE+k))); }
   sidebar.appendChild(head('Minhas fontes'));
@@ -486,6 +501,7 @@ function updateInspector(ch,nm){
       ((colors[ch])?'<button class="chip" id="ibNoColor">Remover cor</button>':'')+
       '<button class="chip" id="ibHide">'+(hidden.has(ch)?'▣ Mostrar':'⊘ Ocultar')+'</button>'+
     '</div>'+
+    '<div class="palette">'+PALETTE.map(c=>'<button class="csw" data-c="'+c+'" title="'+c+'" style="background:'+c+'"></button>').join('')+'</div>'+
     ((cp>=0x1F000||(cp>=0x2600&&cp<=0x27BF))?'<div class="hint">A cor não afeta emoji colorido (troque para Mono)</div>':'')+
     '<div class="ins-sec">Copiar como</div><div id="insChips">'+chips+'</div>'+
     '<div class="ins-sec">Variações de fonte</div><div id="insVars">'+vars+'</div>'+
@@ -498,6 +514,7 @@ function updateInspector(ch,nm){
   const cin=document.getElementById('ibColor'); if(cin){cin.oninput=()=>setColor(ch,cin.value); cin.onchange=()=>updateInspector(ch,nm);}
   const nc=document.getElementById('ibNoColor'); if(nc) nc.onclick=()=>clearColor(ch,nm);
   const hb=document.getElementById('ibHide'); if(hb) hb.onclick=()=>setHidden(ch,nm,!hidden.has(ch));
+  inspector.querySelectorAll('.csw').forEach(b=>b.onclick=()=>{setColor(ch,b.dataset.c);updateInspector(ch,nm);});
 }
 function setColor(ch,v){if(!okColor(v))return;colors[ch]=v;saveColors();
   const c=grid.querySelector('.cell[data-ch="'+CSS.escape(ch)+'"]');if(c)c.style.color=v;
@@ -570,7 +587,7 @@ window.addEventListener('drop',async e=>{e.preventDefault();dc=0;dropEl.classLis
 
 let sT;search.addEventListener('input',()=>{clearTimeout(sT);sT=setTimeout(doSearch,110);});
 function doSearch(){const raw=search.value.trim(), q=raw.toLowerCase();
-  if(!q){select(activeCat<3?3:activeCat);return;}
+  if(!q){select(activeCat<3?firstVisibleCat():activeCat);return;}
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.remove('on'));
   curFont=null; const res=[], qhex=q.replace(/^(u\+|0x|&#x|\\u)/,'').replace(/;$/,'');
   for(const c of DATA)for(const [ch,nm] of c.i){
@@ -584,7 +601,7 @@ document.getElementById('seg').addEventListener('click',e=>{const b=e.target.clo
 
 document.addEventListener('keydown',e=>{
   if(e.key==='/'&&document.activeElement!==search){e.preventDefault();search.focus();return;}
-  if(e.key==='Escape'){search.value='';search.blur();select(activeCat<3?3:activeCat);return;}
+  if(e.key==='Escape'){search.value='';search.blur();select(activeCat<3?firstVisibleCat():activeCat);return;}
   if(document.activeElement===search)return;
   const cells=[...grid.querySelectorAll('.cell')];if(!cells.length)return;
   const cur=document.activeElement.classList&&document.activeElement.classList.contains('cell')?cells.indexOf(document.activeElement):-1;
@@ -597,7 +614,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- start ---------- */
 document.body.classList.add('mono');
-buildSidebar(); select(3);
+buildSidebar(); select(firstVisibleCat());
 (async()=>{ try{ db=await openDB(); const recs=await idbAll();
   for(const r of recs){ try{ await addFontCore(r.buf, r.label, r.id);}catch(e){} }
   if(userFonts.length) buildSidebar();
