@@ -122,10 +122,13 @@
   .chip{border:.5px solid var(--cell-b);background:var(--field);color:var(--txt);border-radius:7px;padding:5px 9px;
     font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;transition:.12s;}
   .chip:hover{background:var(--cell-h);}
-  #insVars{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;width:100%;}
-  .vsw{aspect-ratio:1;background:var(--field);border-radius:8px;display:flex;align-items:center;justify-content:center;
-    cursor:pointer;transition:.12s;font-size:23px;line-height:1;color:var(--txt);overflow:hidden;}
-  .vsw:hover{background:var(--cell-h);transform:scale(1.08);}
+  #insVars{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;width:100%;}
+  .vsw{background:var(--field);border-radius:8px;padding:7px 3px 4px;display:flex;flex-direction:column;align-items:center;
+    cursor:pointer;transition:.12s;overflow:hidden;}
+  .vsw:hover{background:var(--cell-h);}
+  .vg{font-size:24px;line-height:1;height:30px;display:flex;align-items:center;justify-content:center;color:var(--txt);}
+  .vl{font-size:8.5px;color:var(--txt2);margin-top:4px;max-width:100%;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;line-height:1.2;font-family:var(--font);}
   #insEmpty{color:var(--txt3);font-size:13px;text-align:center;margin-top:60px;}
 
   #toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,16px);background:rgba(40,40,42,.92);color:#fff;
@@ -323,7 +326,7 @@ function updateInspector(ch,nm){
   const gstyle = curFont ? ' style="font-family:&quot;'+curFont+'&quot;,var(--font)"' : '';
   let vars='';
   const fonts = curFont ? [['(esta fonte)',curFont],...VARFONTS] : VARFONTS;
-  fonts.forEach(([lab,fam])=>{vars+='<div class="vsw" title="'+esc(lab)+'" style="font-family:&quot;'+esc(fam)+'&quot;,UD">'+ech+'</div>';});
+  fonts.forEach(([lab,fam])=>{vars+='<div class="vsw" title="'+esc(fam)+'" style="font-family:&quot;'+esc(fam)+'&quot;,UD"><div class="vg">'+ech+'</div><div class="vl">'+esc(lab)+'</div></div>';});
   const forms=[['U+'+h,'U+'+h],['&amp;#'+cp+';','&#'+cp+';'],['&amp;#x'+h+';','&#x'+h+';'],['\\u'+h,'\\u'+h],['CSS \\'+h,'\\'+h+' ']];
   const chips=forms.map((f,i)=>'<button class="chip" data-i="'+i+'">'+f[0]+'</button>').join('');
   inspector.innerHTML=
@@ -356,9 +359,10 @@ async function showAllFonts(ch,btn){
       x.clearRect(0,0,26,26);x.font='18px "'+ff+'"';x.textBaseline='top';x.fillText(ch,3,3);
       const sig=cv.toDataURL();
       if(seen.has(sig))continue; seen.add(sig);
-      const d=document.createElement('div');d.className='vsw';d.title=fam;
-      d.style.fontFamily='"'+ff+'",UD';d.textContent=ch;d.onclick=()=>copy(ch);
-      vars.appendChild(d);
+      const d=document.createElement('div');d.className='vsw';d.title=fam;d.style.fontFamily='"'+ff+'",UD';
+      const g=document.createElement('div');g.className='vg';g.textContent=ch;
+      const l=document.createElement('div');l.className='vl';l.textContent=fam;
+      d.append(g,l);d.onclick=()=>copy(ch);vars.appendChild(d);
     }
     btn.textContent=seen.size+' variações · '+LOCALFAMS.length+' fontes';
   }catch(e){ btn.textContent='Sem permissão de fontes'; btn.disabled=false; }
