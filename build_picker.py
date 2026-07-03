@@ -165,8 +165,8 @@ TEMPLATE = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>caracteres — seletor de Unicode, símbolos e ícones</title>
 <meta name="description" content="Seletor de caracteres Unicode, símbolos e ícones com estética macOS/SF Symbols. Busca, favoritos, copiar com 1 clique e importação das suas fontes. Sem instalação.">
-<meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#201D19" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3EFE7" media="(prefers-color-scheme: light)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="caracteres — seletor de Unicode, símbolos e ícones">
 <meta property="og:description" content="Seletor de Unicode/ícones com busca, favoritos e importação de fontes. Sem instalação.">
@@ -185,31 +185,37 @@ TEMPLATE = r"""<!DOCTYPE html>
   @font-face{font-family:UD;src:local("Apple Braille");unicode-range:U+2800-28FF;}
 __FONTFACE__
 
+  /* ---- tema porcelana / porcelanato ---- */
   :root{
     --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro","Helvetica Neue",Arial,sans-serif;
-    --accent:#0a84ff; --accent-soft:rgba(10,132,255,.16);
-    --win:#ffffff; --sidebar:rgba(245,245,247,.72); --toolbar:rgba(246,246,248,.8); --inspector:rgba(250,250,252,.75);
-    --txt:#1d1d1f; --txt2:#86868b; --txt3:#aeaeb2;
-    --cell:#ffffff; --cell-b:rgba(0,0,0,.07); --cell-h:rgba(0,0,0,.045);
-    --hair:rgba(0,0,0,.10); --field:rgba(0,0,0,.05); --shadow:0 1px 3px rgba(0,0,0,.08);
+    --serif:"New York","Hoefler Text","Iowan Old Style",Georgia,"Times New Roman",serif;
+    --accent:#B08A50; --accent-soft:rgba(176,138,80,.16);
+    --win:#F3EFE7; --panel:#FBF9F3; --sidebar:rgba(249,246,239,.82); --toolbar:rgba(250,247,241,.85); --inspector:rgba(251,248,242,.82);
+    --txt:#33302B; --txt2:#8B8177; --txt3:#B7ADA1;
+    --cell:#FDFBF6; --cell-b:rgba(120,96,56,.14); --cell-h:rgba(120,96,56,.06);
+    --hair:rgba(90,72,44,.14); --field:rgba(120,96,56,.07); --shadow:0 2px 10px rgba(96,74,42,.10);
+    --glaze:linear-gradient(180deg,#FFFFFF 0%,#FDFAF4 55%,#FAF6EE 100%);
   }
   @media (prefers-color-scheme: dark){
-    :root{--accent:#0a84ff; --accent-soft:rgba(10,132,255,.26);
-      --win:#1e1e1e; --sidebar:rgba(40,40,42,.66); --toolbar:rgba(44,44,46,.72); --inspector:rgba(36,36,38,.72);
-      --txt:#f5f5f7; --txt2:#98989d; --txt3:#636366;
-      --cell:rgba(255,255,255,.05); --cell-b:rgba(255,255,255,.09); --cell-h:rgba(255,255,255,.10);
-      --hair:rgba(255,255,255,.12); --field:rgba(255,255,255,.07); --shadow:0 1px 3px rgba(0,0,0,.4);}
+    :root{--accent:#CDA96C; --accent-soft:rgba(205,169,108,.22);
+      --win:#201D19; --panel:#2A2620; --sidebar:rgba(40,36,31,.70); --toolbar:rgba(44,40,34,.74); --inspector:rgba(38,34,29,.74);
+      --txt:#F1EBE1; --txt2:#A79E90; --txt3:#6E665A;
+      --cell:#2B2721; --cell-b:rgba(255,244,224,.09); --cell-h:rgba(255,244,224,.08);
+      --hair:rgba(255,244,224,.12); --field:rgba(255,244,224,.06); --shadow:0 2px 10px rgba(0,0,0,.42);
+      --glaze:linear-gradient(180deg,rgba(255,248,236,.055) 0%,rgba(255,248,236,.02) 60%,rgba(0,0,0,.06) 100%);}
   }
   *{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;}
   html,body{height:100%;}
-  body{font-family:var(--font);color:var(--txt);background:var(--win);font-size:13px;-webkit-font-smoothing:antialiased;overflow:hidden;}
+  body{font-family:var(--font);color:var(--txt);font-size:13px;-webkit-font-smoothing:antialiased;overflow:hidden;
+    background:radial-gradient(130% 90% at 12% -12%,rgba(255,255,255,.6),transparent 58%),
+      radial-gradient(120% 100% at 92% 112%,rgba(176,138,80,.06),transparent 55%),var(--win);}
   .icon{width:15px;height:15px;flex:0 0 auto;}
   #app{display:grid;grid-template-columns:212px 1fr 264px;grid-template-rows:48px 1fr;height:100vh;}
 
   #toolbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--toolbar);
     -webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
     border-bottom:.5px solid var(--hair);position:relative;z-index:5;}
-  .ttl{font-size:14px;font-weight:600;letter-spacing:.1px;min-width:88px;}
+  .ttl{font-family:var(--serif);font-size:17px;font-weight:600;letter-spacing:.2px;min-width:98px;}
   .search-wrap{flex:1;max-width:380px;display:flex;align-items:center;gap:7px;background:var(--field);border-radius:8px;
     padding:0 10px;height:30px;color:var(--txt2);transition:box-shadow .15s;}
   .search-wrap:focus-within{box-shadow:0 0 0 3px var(--accent-soft);color:var(--accent);}
@@ -252,12 +258,13 @@ __FONTFACE__
   #grid.badges{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;}
   .cell.badge{aspect-ratio:auto;width:auto;height:auto;padding:6px 8px;border-radius:13px;}
   .cell.badge img{height:26px;width:auto;display:block;}
-  .cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:11px;
-    background:var(--cell);border:.5px solid var(--cell-b);cursor:pointer;position:relative;
+  .cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:12px;
+    background:var(--glaze);border:.5px solid var(--cell-b);cursor:pointer;position:relative;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38);
     content-visibility:auto;contain-intrinsic-size:58px 58px;
     font-family:var(--cf,"UD"),var(--font),"Apple Symbols",Quivira,"Noto Sans Symbols 2",Symbola,Unifont,"Noto Music",sans-serif;
-    font-size:27px;line-height:1;color:var(--txt);transition:background .1s,box-shadow .1s;}
-  .cell:hover{background:var(--cell-h);}
+    font-size:27px;line-height:1;color:var(--txt);transition:background .12s,box-shadow .12s,transform .12s;}
+  .cell:hover{background:var(--cell-h);transform:translateY(-1px);}
   .cell:focus{outline:0;box-shadow:0 0 0 2.5px var(--accent);background:var(--accent-soft);z-index:2;}
   .cell::after{content:'\2605';position:absolute;top:3px;right:5px;font-size:9px;color:var(--accent);opacity:0;transition:opacity .1s;}
   .cell.fav::after{opacity:1;} .cell.fav:focus::after{color:#fff;}
