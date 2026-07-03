@@ -284,7 +284,7 @@ __FONTFACE__
   .sb-hid:hover .sb-plus{background:var(--accent-soft);}
 
   #grid{grid-row:2;overflow-y:auto;padding:14px;display:grid;gap:8px;align-content:start;
-    grid-template-columns:repeat(auto-fill,minmax(58px,1fr));background:var(--win);}
+    grid-template-columns:repeat(auto-fill,minmax(var(--cs,58px),1fr));background:var(--win);}
   #grid.badges{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;}
   .cell.badge{aspect-ratio:auto;width:auto;height:auto;padding:6px 8px;border-radius:13px;}
   .cell.badge img{height:26px;width:auto;display:block;}
@@ -295,7 +295,11 @@ __FONTFACE__
     box-shadow:inset 0 1px 0 rgba(255,255,255,.38);
     content-visibility:auto;contain-intrinsic-size:58px 58px;
     font-family:var(--cf,"UD"),var(--font),"Apple Symbols",Quivira,"Noto Sans Symbols 2",Symbola,Unifont,"Noto Music",sans-serif;
-    font-size:27px;line-height:1;color:var(--txt);transition:background .12s,box-shadow .12s,transform .12s;}
+    font-size:calc(var(--cs,58px)*0.46);line-height:1;color:var(--txt);transition:background .12s,box-shadow .12s,transform .12s;}
+  .cell:has(.cname){aspect-ratio:auto;flex-direction:column;gap:3px;padding:7px 4px 5px;justify-content:center;}
+  .cname{font-size:8.5px;color:var(--txt2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    line-height:1.15;font-family:var(--font);letter-spacing:0;}
+  .szc{padding:4px 8px;gap:7px;} .szc input[type=range]{width:82px;accent-color:var(--accent);cursor:pointer;}
   .cell:hover{background:var(--cell-h);transform:translateY(-1px);}
   .cell:focus{outline:0;box-shadow:0 0 0 2.5px var(--accent);background:var(--accent-soft);z-index:2;}
   .cell::after{content:'\2605';position:absolute;top:3px;right:5px;font-size:9px;color:var(--accent);opacity:0;transition:opacity .1s;}
@@ -366,6 +370,11 @@ __FONTFACE__
       <input id="search" placeholder="Buscar por nome, hex ou caractere" autocomplete="off" spellcheck="false">
     </label>
     <div class="seg" id="seg"><button data-mode="color">Cor</button><button data-mode="mono" class="on">Mono</button></div>
+    <label class="tbtn szc" title="Tamanho dos ícones">
+      <svg class="icon" viewBox="0 0 16 16"><rect x="2" y="9" width="4" height="4" rx="1" fill="currentColor"/><rect x="8.5" y="5.5" width="6.5" height="7.5" rx="1.4" fill="currentColor"/></svg>
+      <input type="range" id="szRange" min="42" max="104" value="58" aria-label="tamanho">
+    </label>
+    <button class="tbtn" id="namesBtn" title="Mostrar nomes (SF Symbols)">Nomes</button>
     <button class="tbtn" id="impBtn" title="Importar fonte (.ttf, .otf, .ttc)">
       <svg class="icon" viewBox="0 0 16 16"><line x1="8" y1="3" x2="8" y2="13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="3" y1="8" x2="13" y2="8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
       Fonte
@@ -397,7 +406,10 @@ const VARFONTS=[['Apple Symbols','Apple Symbols'],['Symbola','Symbola'],['Quivir
  ['Hoefler','Hoefler Text'],['Baskerville','Baskerville'],['New York','New York'],['Menlo','Menlo'],['Monaco','Monaco'],
  ['Courier','Courier New'],['SF Mono','SF Mono'],['PT Mono','PT Mono'],['Chancery','Apple Chancery'],['Zapfino','Zapfino'],
  ['Bradley','Bradley Hand'],['Chalkboard','Chalkboard SE'],['PingFang','PingFang SC'],['Hiragino','Hiragino Sans']];
-const LS_FAV='cp_favs', LS_REC='cp_recent', LS_HIDE='cp_hidden', LS_COLOR='cp_colors', LS_HIDECAT='cp_hidecats';
+const LS_FAV='cp_favs', LS_REC='cp_recent', LS_HIDE='cp_hidden', LS_COLOR='cp_colors', LS_HIDECAT='cp_hidecats', LS_SIZE='cp_size', LS_NAMES='cp_names';
+function namesOn(){return document.body.classList.contains('names');}
+function nameLabel(nm,ch){const s=document.createElement('span');s.className='cname';
+  s.textContent=nm.length>18?nm.slice(0,17)+'…':nm;return s;}
 function readArr(k){try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[];}catch(e){return [];}}
 function readObj(k){try{const v=JSON.parse(localStorage.getItem(k));return (v&&typeof v==='object'&&!Array.isArray(v))?v:{};}catch(e){return {};}}
 const okColor=v=>/^#[0-9a-fA-F]{3,8}$/.test(v);
@@ -575,6 +587,7 @@ function render(items){
     if(colors[ch]&&okColor(colors[ch]))d.style.color=colors[ch];
     if(!curFont&&glyphFont[ch])d.style.fontFamily='"'+glyphFont[ch]+'",UD';
     d.setAttribute('role','option');d.setAttribute('aria-label',nm+' '+ch);
+    if(namesOn())d.appendChild(nameLabel(nm,ch));
     frag.appendChild(d);
   }
   grid.appendChild(frag);
@@ -650,7 +663,8 @@ function renderMixed(items){
     else {d.className='cell'+(favs.has(it.ch)?' fav':'');d.textContent=it.ch;d.dataset.ch=it.ch;d.dataset.nm=it.nm;
       if(colors[it.ch]&&okColor(colors[it.ch]))d.style.color=colors[it.ch];
       if(glyphFont[it.ch])d.style.fontFamily='"'+glyphFont[it.ch]+'",UD';
-      d.setAttribute('role','option');d.setAttribute('aria-label',it.nm+' '+it.ch);}
+      d.setAttribute('role','option');d.setAttribute('aria-label',it.nm+' '+it.ch);
+      if(namesOn())d.appendChild(nameLabel(it.nm,it.ch));}
     frag.appendChild(d);
   }
   grid.appendChild(frag);
@@ -814,7 +828,8 @@ document.addEventListener('keydown',e=>{
   if(document.activeElement===search)return;
   const cells=[...grid.querySelectorAll('.cell')];if(!cells.length)return;
   const cur=document.activeElement.classList&&document.activeElement.classList.contains('cell')?cells.indexOf(document.activeElement):-1;
-  const cols=Math.max(1,Math.floor((grid.clientWidth-28+8)/(58+8)));
+  const cs=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cs'))||58;
+  const cols=Math.max(1,Math.floor((grid.clientWidth-28+8)/(cs+8)));
   let ni=cur;
   if(e.key==='ArrowRight')ni=cur+1;else if(e.key==='ArrowLeft')ni=cur-1;
   else if(e.key==='ArrowDown')ni=cur+cols;else if(e.key==='ArrowUp')ni=cur-cols;
@@ -822,6 +837,12 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();if(ni<0)ni=0;if(ni>=cells.length)ni=cells.length-1;cells[ni].focus();});
 
 /* ---------- start ---------- */
+const szRange=document.getElementById('szRange'), namesBtn=document.getElementById('namesBtn');
+function reselect(){ if(search.value.trim())doSearch(); else select(activeCat); }
+szRange.oninput=()=>{document.documentElement.style.setProperty('--cs',szRange.value+'px');localStorage.setItem(LS_SIZE,szRange.value);};
+namesBtn.onclick=()=>{const on=document.body.classList.toggle('names');namesBtn.classList.toggle('on',on);localStorage.setItem(LS_NAMES,on?'1':'0');reselect();};
+(function(){const s=localStorage.getItem(LS_SIZE);if(s){szRange.value=s;document.documentElement.style.setProperty('--cs',s+'px');}
+  if(localStorage.getItem(LS_NAMES)==='1'){document.body.classList.add('names');namesBtn.classList.add('on');}})();
 document.body.classList.add('mono');
 learnGlyphFonts();
 buildSidebar(); select(firstVisibleCat());
