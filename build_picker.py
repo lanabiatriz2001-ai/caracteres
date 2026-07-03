@@ -274,7 +274,9 @@ __FONTFACE__
   .sb-ct{font-size:11px;color:var(--txt3);font-variant-numeric:tabular-nums;}
   .sb-x{width:16px;height:16px;border-radius:5px;display:none;align-items:center;justify-content:center;color:var(--txt2);font-size:13px;}
   .sb-row:hover .sb-x{display:flex;} .sb-x:hover{background:rgba(255,59,48,.18);color:#ff3b30;}
+  .sb-row.font-row .sb-x{display:flex;opacity:.4;} .sb-row.font-row:hover .sb-x{opacity:1;}
   .sb-row.on .sb-x{color:rgba(255,255,255,.85);}
+  .sb-row.on .sb-x:hover{color:#fff;background:rgba(255,59,48,.30);}
   .sb-add{color:var(--accent);font-weight:500;}
   .sb-add .sb-ic{color:var(--accent);background:var(--accent-soft);}
   .sb-hid{opacity:.5;}
@@ -480,8 +482,9 @@ function idbPut(rec){return new Promise((res,rej)=>{const tx=db.transaction('fon
   tx.objectStore('fonts').put(rec); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);});}
 function idbAll(){return new Promise(res=>{const tx=db.transaction('fonts','readonly');
   const rq=tx.objectStore('fonts').getAll(); rq.onsuccess=()=>res(rq.result||[]); rq.onerror=()=>res([]);});}
-function idbDel(id){return new Promise(res=>{const tx=db.transaction('fonts','readwrite');
-  tx.objectStore('fonts').delete(id); tx.oncomplete=()=>res();});}
+function idbDel(id){return new Promise(res=>{ let tx; try{ if(!db)return res();
+  tx=db.transaction('fonts','readwrite'); tx.objectStore('fonts').delete(id); }catch(e){ return res(); }
+  tx.oncomplete=()=>res(); tx.onerror=()=>res(); tx.onabort=()=>res(); });}
 
 /* ---------- import de fonte ---------- */
 async function addFontCore(buf, label, id){
@@ -509,9 +512,19 @@ async function importFile(file){
 }
 async function removeFont(id){
   const k=userFonts.findIndex(f=>f.id===id); if(k<0)return;
-  try{document.fonts.delete(userFonts[k].face);}catch(e){}
-  userFonts.splice(k,1); await idbDel(id);
-  if(activeCat>=UBASE) select(firstVisibleCat()); else buildSidebar();
+  const f=userFonts[k];
+  if(!confirm('Excluir a fonte “'+f.label+'”? Os símbolos dela deixarão de aparecer na grade (dá pra reimportar depois).')) return;
+  const wasActive=activeCat===UBASE+NB+k;
+  try{document.fonts.delete(f.face);}catch(e){}
+  for(const c in glyphFont){ if(glyphFont[c]===f.family) delete glyphFont[c]; }
+  userFonts.splice(k,1);
+  learnGlyphFonts();
+  try{ await idbDel(id); }catch(e){}
+  if(wasActive) activeCat=firstVisibleCat();
+  else if(activeCat>UBASE+NB+k) activeCat-=1;
+  buildSidebar();
+  if(search.value.trim()) doSearch(); else select(activeCat);
+  showToast('','fonte “'+f.label+'” removida');
 }
 
 /* ---------- sidebar ---------- */
@@ -519,15 +532,21 @@ const COLL=[{t:'Recentes',ic:'◷'},{t:'Favoritos',ic:'★'},{t:'Ocultos',ic:'�
 function head(t){const h=document.createElement('div');h.className='sb-head';h.textContent=t;return h;}
 function sbRow(c,idx,opts){
   opts=opts||{};
-  const r=document.createElement('div');r.className='sb-row'+(idx===activeCat?' on':'')+(opts.add?' sb-add':'');
+  const r=document.createElement('div');r.className='sb-row'+(idx===activeCat?' on':'')+(opts.add?' sb-add':'')+(opts.removable?' font-row':'');
   r.dataset.idx=idx; r.setAttribute('role','tab'); r.tabIndex=0;
   const cnt = opts.add ? '' : (c.i?c.i.length:(c.items?c.items.length:(idx===0?notHidden(recent).length:idx===1?notHidden([...favs]).length:hidden.size)));
   r.innerHTML='<div class="sb-ic">'+c.ic+'</div><div class="sb-tx">'+esc(c.t)+'</div>'+
-              ((opts.removable||opts.catHide)?'<div class="sb-x" title="Ocultar">✕</div>':'')+
+              ((opts.removable||opts.catHide)?'<div class="sb-x" title="'+(opts.removable?'Excluir fonte':'Ocultar')+'">✕</div>':'')+
               (cnt!==''?'<div class="sb-ct">'+cnt+'</div>':'');
   r.onclick=()=>{search.value=''; opts.add?fileInput.click():select(idx);};
-  if(opts.removable){r.querySelector('.sb-x').onclick=ev=>{ev.stopPropagation();removeFont(opts.fid);};}
-  if(opts.catHide){r.querySelector('.sb-x').onclick=ev=>{ev.stopPropagation();hideCat(opts.catHide);};}
+  const xb=r.querySelector('.sb-x');
+  if(xb&&(opts.removable||opts.catHide)){
+    xb.tabIndex=0; xb.setAttribute('role','button');
+    xb.setAttribute('aria-label',opts.removable?'Excluir fonte':'Ocultar categoria');
+    const act=ev=>{ev.stopPropagation();ev.preventDefault();opts.removable?removeFont(opts.fid):hideCat(opts.catHide);};
+    xb.onclick=act;
+    xb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')act(e);});
+  }
   r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();r.click();}});
   return r;
 }
