@@ -137,6 +137,22 @@ for k,(label,fn) in enumerate(CURATED):
 FONTFACE_CSS="\n".join(faces)
 BUNDLED_JSON=json.dumps(bundled,ensure_ascii=False,separators=(",",":"))
 
+# ---------- etiquetas (selos PNG p/ resumos) ----------
+BADGE_DIR = os.path.expanduser("~/Downloads/Freenotes-Badges")
+BADGE_LIST = [("ATENÇÃO","atencao.png"),("CUIDADO","cuidado.png"),("IMPORTANTE","importante.png"),
+ ("PEGADINHA","pegadinha.png"),("DICA","dica.png"),("MACETE","macete.png"),("REGRA","regra.png"),
+ ("EXCEÇÃO","excecao.png"),("LEI SECA","lei_seca.png"),("JURISPRUDÊNCIA","jurisprudencia.png"),
+ ("SÚMULA","sumula.png"),("PRAZO","prazo.png"),("DECOREBA","decoreba.png"),("RESUMO","resumo.png"),
+ ("CONCEITO","conceito.png"),("DOUTRINA","doutrina.png"),("LEMBRAR","lembrar.png"),
+ ("NÃO CONFUNDIR","nao_confundir.png"),("REVISAR","revisar.png"),("PROVA","prova.png"),
+ ("VERDADEIRO","verdadeiro.png"),("FALSO","falso.png"),("EXEMPLO","exemplo.png"),("VIDE","vide.png")]
+badges=[]
+for lab,fn in BADGE_LIST:
+    p=os.path.join(BADGE_DIR,fn)
+    if os.path.exists(p):
+        badges.append({"t":lab,"u":"data:image/png;base64,"+base64.b64encode(open(p,'rb').read()).decode()})
+BADGES_JSON=json.dumps(badges,ensure_ascii=False,separators=(",",":"))
+
 TEMPLATE = r"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -228,6 +244,9 @@ __FONTFACE__
 
   #grid{grid-row:2;overflow-y:auto;padding:14px;display:grid;gap:8px;align-content:start;
     grid-template-columns:repeat(auto-fill,minmax(58px,1fr));background:var(--win);}
+  #grid.badges{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;}
+  .cell.badge{aspect-ratio:auto;width:auto;height:auto;padding:6px 8px;border-radius:13px;}
+  .cell.badge img{height:26px;width:auto;display:block;}
   .cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:11px;
     background:var(--cell);border:.5px solid var(--cell-b);cursor:pointer;position:relative;
     content-visibility:auto;contain-intrinsic-size:58px 58px;
@@ -309,6 +328,8 @@ __FONTFACE__
 <script>
 const DATA = __DATA__;
 const BUNDLED = __BUNDLED__;
+const BADGES = __BADGES__;
+const BIDX = -5;
 const NB = BUNDLED.length;
 const UBASE = 3 + DATA.length;
 const hex = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
@@ -446,6 +467,7 @@ function buildSidebar(){
   sidebar.appendChild(head('Coleções'));
   COLL.forEach((c,i)=>sidebar.appendChild(sbRow(c,i)));
   sidebar.appendChild(head('Categorias'));
+  if(BADGES.length) sidebar.appendChild(sbRow({t:'Etiquetas',ic:'🏷',items:BADGES},BIDX));
   DATA.forEach((c,i)=>{ if(!hiddenCats.has(c.t)) sidebar.appendChild(sbRow(c,i+3,{catHide:c.t})); });
   if(hiddenCats.size){
     sidebar.appendChild(head('Categorias ocultas'));
@@ -484,6 +506,7 @@ function famFor(i){ if(i<UBASE)return null; const r=i-UBASE;
 
 /* ---------- grid ---------- */
 function render(items){
+  grid.classList.remove('badges');
   grid.classList.toggle('userfont', !!curFont);
   if(curFont) grid.style.setProperty('--cf','"'+curFont+'"'); else grid.style.removeProperty('--cf');
   grid.innerHTML='';
@@ -505,7 +528,28 @@ function select(i){
   activeCat=i;
   curFont=famFor(i);
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.toggle('on',+r.dataset.idx===i));
+  if(i===BIDX){renderBadges();grid.scrollTop=0;return;}
   render(itemsFor(i)); grid.scrollTop=0;
+}
+function renderBadges(){
+  grid.classList.remove('userfont');grid.style.removeProperty('--cf');grid.classList.add('badges');
+  grid.innerHTML='';
+  const frag=document.createDocumentFragment();
+  for(const b of BADGES){
+    const d=document.createElement('div');d.className='cell badge';d.tabIndex=0;d.title=b.t;
+    const im=document.createElement('img');im.src=b.u;im.alt=b.t;im.draggable=true;
+    d.appendChild(im);d.onclick=()=>copyImage(b.u,b.t);
+    frag.appendChild(d);
+  }
+  grid.appendChild(frag);
+}
+function copyImage(u,label){
+  if(window.__nativeCopyImage){try{window.__nativeCopyImage(u);showToast('🏷',label+' copiada');return;}catch(e){}}
+  fetch(u).then(r=>r.blob()).then(b=>{
+    if(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem){
+      return navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(()=>showToast('🏷',label+' copiada'));
+    } throw 0;
+  }).catch(()=>showToast('','arraste a etiqueta p/ a nota'));
 }
 
 /* ---------- inspector ---------- */
@@ -669,7 +713,8 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
 
 out_dir=os.path.expanduser("~/Documents/caracteres" if PUBLIC else "~/Downloads/CharPicker")
 os.makedirs(out_dir,exist_ok=True)
-html_out=(TEMPLATE.replace("__FONTFACE__",FONTFACE_CSS)
+html_out=(TEMPLATE.replace("__BADGES__",BADGES_JSON)
+                  .replace("__FONTFACE__",FONTFACE_CSS)
                   .replace("__BUNDLED__",BUNDLED_JSON)
                   .replace("__DATA__",DATA_JSON))
 path=os.path.join(out_dir,"index.html")
