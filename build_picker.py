@@ -16,6 +16,7 @@ CATS = [
     ("Setas",        "→", [(0x2190,0x21FF),(0x27F0,0x27FF),(0x2900,0x297F),(0x2B00,0x2BFF),(0x1F800,0x1F8FF)]),
     ("Matematica",   "∑", [(0x2200,0x22FF),(0x2A00,0x2AFF),(0x27C0,0x27EF),(0x2300,0x23FF)]),
     ("Frações",      "½", [(0x00BC,0x00BE),(0x2044,0x2044),(0x2150,0x215F),(0x2189,0x2189),(0x2215,0x2215),(0x00B2,0x00B3),(0x00B9,0x00B9),(0x2070,0x209C)]),
+    ("Romanos",      "Ⅹ", [(0x2160,0x2188)]),
     ("Moeda",        "€", [(0x20A0,0x20BF)]),
     ("Pontuacao",    "¶", [(0x2000,0x206F),(0x2E00,0x2E7F)]),
     ("Circulos/Caixas","◉", [(0x2460,0x24FF),(0x2776,0x2793),(0x2500,0x257F),(0x2580,0x259F)]),
@@ -261,6 +262,15 @@ __FONTFACE__
     font-family:var(--cf,"UD"),"Noto Emoji","OpenMoji",var(--font),"Apple Symbols",Quivira,"Noto Sans Symbols 2",Symbola,Unifont,"Noto Music",sans-serif;}
   #grid.userfont .cell{font-family:var(--cf),var(--font),sans-serif;}
   #empty{grid-column:1/-1;text-align:center;color:var(--txt3);padding:48px;font-size:14px;}
+  #fracbuilder{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--field);
+    border-radius:12px;padding:10px 14px;margin-bottom:6px;}
+  .fb-lbl{font-size:12px;color:var(--txt2);font-weight:500;}
+  .fb-in{width:56px;padding:6px 8px;border-radius:8px;border:1px solid var(--hair);background:var(--cell);
+    color:var(--txt);font-size:15px;text-align:center;font-family:var(--font);}
+  .fb-slash,.fb-eq{font-size:18px;color:var(--txt2);}
+  .fb-out{min-width:64px;font-size:22px;font-weight:600;background:var(--accent);color:#fff;border:0;
+    border-radius:9px;padding:5px 14px;cursor:pointer;line-height:1.2;}
+  .fb-out:hover{filter:brightness(1.08);}
 
   #inspector{grid-row:2;overflow-y:auto;background:var(--inspector);
     -webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
@@ -531,6 +541,27 @@ function select(i){
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.toggle('on',+r.dataset.idx===i));
   if(i===BIDX){renderBadges();grid.scrollTop=0;return;}
   render(itemsFor(i)); grid.scrollTop=0;
+  if(i>=3 && i<UBASE && DATA[i-3] && DATA[i-3].t==='Frações') prependFractionBuilder();
+}
+function prependFractionBuilder(){
+  const bar=document.createElement('div');bar.id='fracbuilder';
+  bar.innerHTML='<span class="fb-lbl">Montar fração</span>'+
+    '<input class="fb-in" id="fbNum" type="number" value="3" min="0" aria-label="numerador">'+
+    '<span class="fb-slash">⁄</span>'+
+    '<input class="fb-in" id="fbDen" type="number" value="8" min="1" aria-label="denominador">'+
+    '<span class="fb-eq">=</span>'+
+    '<button class="fb-out" id="fbOut" title="Copiar fração"></button>';
+  grid.insertBefore(bar, grid.firstChild);
+  const num=document.getElementById('fbNum'),den=document.getElementById('fbDen'),out=document.getElementById('fbOut');
+  const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹',SUB='₀₁₂₃₄₅₆₇₈₉';
+  function build(){
+    const n=(num.value||'').replace(/[^0-9]/g,''),d=(den.value||'').replace(/[^0-9]/g,'');
+    const s=[...n].map(c=>SUP[+c]).join('')+'⁄'+[...d].map(c=>SUB[+c]).join('');
+    out.textContent=s; return s;
+  }
+  num.oninput=build; den.oninput=build;
+  out.onclick=()=>copy(build());
+  build();
 }
 function renderBadges(){
   grid.classList.remove('userfont');grid.style.removeProperty('--cf');grid.classList.add('badges');
