@@ -121,6 +121,10 @@
   .cname{font-size:8.5px;color:var(--txt2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
     line-height:1.15;font-family:var(--font);letter-spacing:0;}
   .szc{padding:4px 8px;gap:7px;} .szc input[type=range]{width:82px;accent-color:var(--accent);cursor:pointer;}
+  body.outline .cell:not(.kao):not(.badge){-webkit-text-fill-color:transparent;-webkit-text-stroke:1.1px var(--txt);}
+  body.outline .cell::after{-webkit-text-fill-color:var(--accent);-webkit-text-stroke:0;}
+  body.outline .cname{-webkit-text-fill-color:var(--txt2);-webkit-text-stroke:0;}
+  body.outline #insGlyph{-webkit-text-fill-color:transparent;-webkit-text-stroke:1.8px var(--txt);}
   .cell:hover{background:var(--cell-h);transform:translateY(-1px);}
   .cell:focus{outline:0;box-shadow:0 0 0 2.5px var(--accent);background:var(--accent-soft);z-index:2;}
   .cell::after{content:'\2605';position:absolute;top:3px;right:5px;font-size:9px;color:var(--accent);opacity:0;transition:opacity .1s;}
@@ -196,6 +200,7 @@
       <input type="range" id="szRange" min="42" max="104" value="58" aria-label="tamanho">
     </label>
     <button class="tbtn" id="namesBtn" title="Mostrar nomes (SF Symbols)">Nomes</button>
+    <button class="tbtn" id="outlineBtn" title="Renderização: contorno / sólido">◌ Contorno</button>
     <button class="tbtn" id="impBtn" title="Importar fonte (.ttf, .otf, .ttc)">
       <svg class="icon" viewBox="0 0 16 16"><line x1="8" y1="3" x2="8" y2="13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="3" y1="8" x2="13" y2="8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
       Fonte
@@ -227,7 +232,7 @@ const VARFONTS=[['Apple Symbols','Apple Symbols'],['Symbola','Symbola'],['Quivir
  ['Hoefler','Hoefler Text'],['Baskerville','Baskerville'],['New York','New York'],['Menlo','Menlo'],['Monaco','Monaco'],
  ['Courier','Courier New'],['SF Mono','SF Mono'],['PT Mono','PT Mono'],['Chancery','Apple Chancery'],['Zapfino','Zapfino'],
  ['Bradley','Bradley Hand'],['Chalkboard','Chalkboard SE'],['PingFang','PingFang SC'],['Hiragino','Hiragino Sans']];
-const LS_FAV='cp_favs', LS_REC='cp_recent', LS_HIDE='cp_hidden', LS_COLOR='cp_colors', LS_HIDECAT='cp_hidecats', LS_SIZE='cp_size', LS_NAMES='cp_names';
+const LS_FAV='cp_favs', LS_REC='cp_recent', LS_HIDE='cp_hidden', LS_COLOR='cp_colors', LS_HIDECAT='cp_hidecats', LS_SIZE='cp_size', LS_NAMES='cp_names', LS_OUTLINE='cp_outline';
 function namesOn(){return document.body.classList.contains('names');}
 function nameLabel(nm,ch){const s=document.createElement('span');s.className='cname';
   s.textContent=nm.length>18?nm.slice(0,17)+'…':nm;return s;}
@@ -660,12 +665,14 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();if(ni<0)ni=0;if(ni>=cells.length)ni=cells.length-1;cells[ni].focus();});
 
 /* ---------- start ---------- */
-const szRange=document.getElementById('szRange'), namesBtn=document.getElementById('namesBtn');
+const szRange=document.getElementById('szRange'), namesBtn=document.getElementById('namesBtn'), outlineBtn=document.getElementById('outlineBtn');
 function reselect(){ if(search.value.trim())doSearch(); else select(activeCat); }
 szRange.oninput=()=>{document.documentElement.style.setProperty('--cs',szRange.value+'px');localStorage.setItem(LS_SIZE,szRange.value);};
 namesBtn.onclick=()=>{const on=document.body.classList.toggle('names');namesBtn.classList.toggle('on',on);localStorage.setItem(LS_NAMES,on?'1':'0');reselect();};
+outlineBtn.onclick=()=>{const on=document.body.classList.toggle('outline');outlineBtn.classList.toggle('on',on);outlineBtn.textContent=on?'● Sólido':'◌ Contorno';localStorage.setItem(LS_OUTLINE,on?'1':'0');};
 (function(){const s=localStorage.getItem(LS_SIZE);if(s){szRange.value=s;document.documentElement.style.setProperty('--cs',s+'px');}
-  if(localStorage.getItem(LS_NAMES)==='1'){document.body.classList.add('names');namesBtn.classList.add('on');}})();
+  if(localStorage.getItem(LS_NAMES)==='1'){document.body.classList.add('names');namesBtn.classList.add('on');}
+  if(localStorage.getItem(LS_OUTLINE)==='1'){document.body.classList.add('outline');outlineBtn.classList.add('on');outlineBtn.textContent='● Sólido';}})();
 document.body.classList.add('mono');
 learnGlyphFonts();
 buildSidebar(); select(firstVisibleCat());
