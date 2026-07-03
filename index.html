@@ -203,6 +203,13 @@ const toRRGGBB=h=>{if(!okColor(h))return null;let s=h.slice(1);
   else if(s.length>=6)s=s.slice(0,6);else return null;
   return '#'+s.toLowerCase();};
 let favs=new Set(readArr(LS_FAV)), recent=readArr(LS_REC), hidden=new Set(readArr(LS_HIDE)), colors=readObj(LS_COLOR), hiddenCats=new Set(readArr(LS_HIDECAT)), sel=null, userFonts=[], curFont=null;
+const glyphFont={};  // caractere -> família da fonte de ícone (p/ renderizar favoritos/recentes na fonte certa)
+function learnGlyphFonts(){
+  const add=(items,fam)=>{for(const it of items){const c=it[0],cp=c.codePointAt(0);
+    if((cp>=0xE000&&cp<=0xF8FF||cp>=0xF0000)&&!glyphFont[c])glyphFont[c]=fam;}};
+  (typeof BUNDLED!=='undefined'?BUNDLED:[]).forEach(b=>add(b.items,b.fam));
+  userFonts.forEach(f=>add(f.items,f.family));
+}
 function saveHidden(){localStorage.setItem(LS_HIDE,JSON.stringify([...hidden]));}
 function saveColors(){localStorage.setItem(LS_COLOR,JSON.stringify(colors));}
 function saveHideCats(){localStorage.setItem(LS_HIDECAT,JSON.stringify([...hiddenCats]));}
@@ -358,6 +365,7 @@ function render(items){
     const d=document.createElement('div');d.className='cell'+(favs.has(ch)?' fav':'');
     d.textContent=ch;d.tabIndex=0;d.dataset.ch=ch;d.dataset.nm=nm;
     if(colors[ch]&&okColor(colors[ch]))d.style.color=colors[ch];
+    if(!curFont&&glyphFont[ch])d.style.fontFamily='"'+glyphFont[ch]+'",UD';
     d.setAttribute('role','option');d.setAttribute('aria-label',nm+' '+ch);
     frag.appendChild(d);
   }
@@ -375,7 +383,8 @@ function select(i){
 /* ---------- inspector ---------- */
 function updateInspector(ch,nm){
   sel=ch; const cp=ch.codePointAt(0), h=hex(ch), ech=esc(ch);
-  const stylep=(curFont?'font-family:&quot;'+esc(curFont)+'&quot;,var(--font);':'')+((colors[ch]&&okColor(colors[ch]))?'color:'+colors[ch]+';':'');
+  const ifam=curFont||glyphFont[ch];
+  const stylep=(ifam?'font-family:&quot;'+esc(ifam)+'&quot;,var(--font);':'')+((colors[ch]&&okColor(colors[ch]))?'color:'+colors[ch]+';':'');
   const gstyle = stylep?' style="'+stylep+'"':'';
   const forms=[['U+'+h,'U+'+h],['&amp;#'+cp+';','&#'+cp+';'],['&amp;#x'+h+';','&#x'+h+';'],['\\u'+h,'\\u'+h],['CSS \\'+h,'\\'+h+' ']];
   const chips=forms.map((f,i)=>'<button class="chip" data-i="'+i+'">'+f[0]+'</button>').join('');
@@ -411,7 +420,8 @@ function renderVariations(ch){
   if(sel!==ch)return;
   const vars=document.getElementById('insVars'); if(!vars)return;
   const ech=esc(ch);
-  const fonts = curFont ? [['(esta fonte)',curFont],...VARFONTS] : VARFONTS;
+  const ifam=curFont||glyphFont[ch];
+  const fonts = ifam ? [['(esta fonte)',ifam],...VARFONTS] : VARFONTS;
   vars.innerHTML=fonts.map(function(p){return '<div class="vsw" title="'+esc(p[1])+'" style="font-family:&quot;'+esc(p[1])+'&quot;,UD"><div class="vg">'+ech+'</div><div class="vl">'+esc(p[0])+'</div></div>';}).join('');
   vars.querySelectorAll('.vsw').forEach(function(v){v.onclick=function(){copy(ch);};});
 }
@@ -514,10 +524,12 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- start ---------- */
 document.body.classList.add('mono');
+learnGlyphFonts();
 buildSidebar(); select(firstVisibleCat());
 (async()=>{ try{ db=await openDB(); const recs=await idbAll();
   for(const r of recs){ try{ await addFontCore(r.buf, r.label, r.id);}catch(e){} }
-  if(userFonts.length) buildSidebar();
+  learnGlyphFonts();
+  if(userFonts.length){ buildSidebar(); if(activeCat<3) render(itemsFor(activeCat)); }
 }catch(e){} })();
 if('serviceWorker' in navigator && location.protocol==='https:'){
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
