@@ -444,7 +444,9 @@ async function showAllFonts(ch,btn){
 }
 
 /* ---------- copiar ---------- */
-function writeClip(t){return (navigator.clipboard&&window.isSecureContext)?navigator.clipboard.writeText(t):Promise.reject();}
+function writeClip(t){t=String(t);
+  if(window.__nativeCopy){try{window.__nativeCopy(t);return Promise.resolve();}catch(e){}}
+  return (navigator.clipboard&&navigator.clipboard.writeText)?navigator.clipboard.writeText(t):Promise.reject();}
 function fallbackCopy(t,ok){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
   document.body.appendChild(ta);ta.focus();ta.select();let s=false;try{s=document.execCommand('copy');}catch(e){}ta.remove();
   if(s)ok&&ok();else showToast('','falhou copiar');}
