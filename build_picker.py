@@ -20,6 +20,7 @@ CATS = [
     ("Circulados",   "①", [(0x2460,0x24FF),(0x2776,0x2793),(0x3251,0x325F),(0x32B1,0x32BF),(0x1F100,0x1F1AD)]),
     ("Sobrescritos", "ˣ", [(0x00AA,0x00AA),(0x00BA,0x00BA),(0x02B0,0x02FF),(0x1D2C,0x1D6A)]),
     ("Estilizadas",  "𝓐", [(0x1D400,0x1D7FF)]),
+    ("Editorial",    "§", [(0x00A7,0x00A7),(0x00A9,0x00A9),(0x00AB,0x00AB),(0x00AE,0x00AE),(0x00B0,0x00B0),(0x00B6,0x00B6),(0x00BB,0x00BB),(0x2100,0x214F)]),
     ("Moeda",        "€", [(0x20A0,0x20BF)]),
     ("Pontuacao",    "¶", [(0x2000,0x206F),(0x2E00,0x2E7F)]),
     ("Circulos/Caixas","◉", [(0x2460,0x24FF),(0x2776,0x2793),(0x2500,0x257F),(0x2580,0x259F)]),
@@ -150,13 +151,36 @@ BADGE_LIST = [("ATENÇÃO","atencao.png"),("CUIDADO","cuidado.png"),("IMPORTANTE
  ("SÚMULA","sumula.png"),("PRAZO","prazo.png"),("DECOREBA","decoreba.png"),("RESUMO","resumo.png"),
  ("CONCEITO","conceito.png"),("DOUTRINA","doutrina.png"),("LEMBRAR","lembrar.png"),
  ("NÃO CONFUNDIR","nao_confundir.png"),("REVISAR","revisar.png"),("PROVA","prova.png"),
- ("VERDADEIRO","verdadeiro.png"),("FALSO","falso.png"),("EXEMPLO","exemplo.png"),("VIDE","vide.png")]
+ ("VERDADEIRO","verdadeiro.png"),("FALSO","falso.png"),("EXEMPLO","exemplo.png"),("VIDE","vide.png"),
+ ("RECURSO","recurso.png"),("TEORIA","teoria.png"),("PRÁTICA","pratica.png"),("TODO","todo.png"),
+ ("FEITO","feito.png"),("DÚVIDA","duvida.png"),("GRIFAR","grifar.png"),("CITAÇÃO","citacao.png"),
+ ("PONTO-CHAVE","ponto-chave.png"),("CAI MUITO","cai_muito.png"),("NÃO CAI","nao_cai.png"),
+ ("MAJORITÁRIO","majoritario.png"),("MINORITÁRIO","minoritario.png"),("STF","stf.png"),("STJ","stj.png")]
 badges=[]
 for lab,fn in BADGE_LIST:
     p=os.path.join(BADGE_DIR,fn)
     if os.path.exists(p):
         badges.append({"t":lab,"u":"data:image/png;base64,"+base64.b64encode(open(p,'rb').read()).decode()})
 BADGES_JSON=json.dumps(badges,ensure_ascii=False,separators=(",",":"))
+
+# ---------- kaomoji (emoticons de texto) ----------
+KAOMOJI = ["¯\\_(ツ)_/¯","(╯°□°)╯︵ ┻━┻","┬─┬ノ( º _ ºノ)","(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧","ʕ•ᴥ•ʔ","(◍•ᴗ•◍)",
+ "(っ◔◡◔)っ","(¬‿¬)","(°□°)","(╥﹏╥)","(づ｡◕‿‿◕｡)づ","ᕕ( ᐛ )ᕗ","( •_•)","( •_•)>⌐■-■","(⌐■_■)",
+ "ヽ(°〇°)ﾉ","(๑•̀ㅂ•́)و✧","(；一_一)","(ノ°益°)ノ","(☞ﾟヮﾟ)☞","(ง'̀-'́)ง","(｡◕‿◕｡)","(≧◡≦)","(ᵔᴥᵔ)",
+ "\\(^o^)/","(T_T)","(^_^)","(-_-)","(o_o)","(>_<)","ヽ(´▽`)/","(￣▽￣)","(°ロ°)","щ(ﾟДﾟщ)"]
+KAOMOJI_JSON=json.dumps(KAOMOJI,ensure_ascii=False,separators=(",",":"))
+
+# ---------- bandeiras ----------
+FLAG_CODES=[("Brasil","BR"),("Portugal","PT"),("EUA","US"),("Argentina","AR"),("Espanha","ES"),("França","FR"),
+ ("Reino Unido","GB"),("Alemanha","DE"),("Itália","IT"),("Japão","JP"),("China","CN"),("Coreia do Sul","KR"),
+ ("México","MX"),("Chile","CL"),("Uruguai","UY"),("Paraguai","PY"),("Canadá","CA"),("Austrália","AU"),
+ ("Índia","IN"),("Rússia","RU"),("Holanda","NL"),("Suíça","CH"),("Suécia","SE"),("Noruega","NO"),
+ ("Bélgica","BE"),("Áustria","AT"),("Grécia","GR"),("Turquia","TR"),("Egito","EG"),("África do Sul","ZA"),
+ ("Colômbia","CO"),("Peru","PE"),("Venezuela","VE"),("Bolívia","BO"),("Equador","EC"),("Irlanda","IE"),
+ ("Polônia","PL"),("Ucrânia","UA"),("Israel","IL"),("Dinamarca","DK"),("Finlândia","FI"),("União Europeia","EU")]
+def _flag(cc): return ''.join(chr(0x1F1E6+ord(c)-65) for c in cc)
+BANDEIRAS=[[n,_flag(cc)] for n,cc in FLAG_CODES]
+BANDEIRAS_JSON=json.dumps(BANDEIRAS,ensure_ascii=False,separators=(",",":"))
 
 TEMPLATE = r"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -258,6 +282,8 @@ __FONTFACE__
   #grid.badges{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;}
   .cell.badge{aspect-ratio:auto;width:auto;height:auto;padding:6px 8px;border-radius:13px;}
   .cell.badge img{height:26px;width:auto;display:block;}
+  .cell.kao{aspect-ratio:auto;width:auto;height:auto;padding:8px 12px;font-size:16px;line-height:1.25;
+    white-space:nowrap;font-family:"Hiragino Sans","Apple Symbols",Symbola,var(--font);color:var(--txt);}
   .cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:12px;
     background:var(--glaze);border:.5px solid var(--cell-b);cursor:pointer;position:relative;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.38);
@@ -350,7 +376,9 @@ __FONTFACE__
 const DATA = __DATA__;
 const BUNDLED = __BUNDLED__;
 const BADGES = __BADGES__;
-const BIDX = -5;
+const KAOMOJI = __KAOMOJI__;
+const BANDEIRAS = __BANDEIRAS__;
+const BIDX = -5, KIDX = -6, FIDX = -7;
 const NB = BUNDLED.length;
 const UBASE = 3 + DATA.length;
 const hex = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
@@ -489,6 +517,8 @@ function buildSidebar(){
   COLL.forEach((c,i)=>sidebar.appendChild(sbRow(c,i)));
   sidebar.appendChild(head('Categorias'));
   if(BADGES.length) sidebar.appendChild(sbRow({t:'Etiquetas',ic:'🏷',items:BADGES},BIDX));
+  if(KAOMOJI.length) sidebar.appendChild(sbRow({t:'Kaomoji',ic:'ツ',items:KAOMOJI},KIDX));
+  if(BANDEIRAS.length) sidebar.appendChild(sbRow({t:'Bandeiras',ic:'⚑',items:BANDEIRAS},FIDX));
   DATA.forEach((c,i)=>{ if(!hiddenCats.has(c.t)) sidebar.appendChild(sbRow(c,i+3,{catHide:c.t})); });
   if(hiddenCats.size){
     sidebar.appendChild(head('Categorias ocultas'));
@@ -550,6 +580,8 @@ function select(i){
   curFont=famFor(i);
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.toggle('on',+r.dataset.idx===i));
   if(i===BIDX){renderBadges();grid.scrollTop=0;return;}
+  if(i===KIDX){renderKaomoji();grid.scrollTop=0;return;}
+  if(i===FIDX){renderFlags();grid.scrollTop=0;return;}
   render(itemsFor(i)); grid.scrollTop=0;
   if(i>=3 && i<UBASE && DATA[i-3] && DATA[i-3].t==='Frações') prependFractionBuilder();
 }
@@ -581,6 +613,29 @@ function renderBadges(){
     const d=document.createElement('div');d.className='cell badge';d.tabIndex=0;d.title=b.t;
     const im=document.createElement('img');im.src=b.u;im.alt=b.t;im.draggable=true;
     d.appendChild(im);d.onclick=()=>copyImage(b.u,b.t);
+    frag.appendChild(d);
+  }
+  grid.appendChild(frag);
+}
+function renderKaomoji(){
+  grid.classList.remove('userfont');grid.style.removeProperty('--cf');grid.classList.add('badges');
+  grid.innerHTML='';
+  const frag=document.createDocumentFragment();
+  for(const k of KAOMOJI){
+    const d=document.createElement('div');d.className='cell kao';d.tabIndex=0;d.title=k;d.textContent=k;
+    d.onclick=()=>copyText(k);
+    frag.appendChild(d);
+  }
+  grid.appendChild(frag);
+}
+function renderFlags(){
+  grid.classList.remove('userfont','badges');grid.style.removeProperty('--cf');
+  grid.innerHTML='';
+  const frag=document.createDocumentFragment();
+  for(const bf of BANDEIRAS){
+    const d=document.createElement('div');d.className='cell';d.tabIndex=0;d.title=bf[0];d.textContent=bf[1];
+    d.style.fontFamily='"Apple Color Emoji","Twemoji Mozilla",sans-serif';d.style.fontVariantEmoji='emoji';
+    d.onclick=()=>copyText(bf[1]);
     frag.appendChild(d);
   }
   grid.appendChild(frag);
@@ -756,6 +811,8 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
 out_dir=os.path.expanduser("~/Documents/caracteres" if PUBLIC else "~/Downloads/CharPicker")
 os.makedirs(out_dir,exist_ok=True)
 html_out=(TEMPLATE.replace("__BADGES__",BADGES_JSON)
+                  .replace("__KAOMOJI__",KAOMOJI_JSON)
+                  .replace("__BANDEIRAS__",BANDEIRAS_JSON)
                   .replace("__FONTFACE__",FONTFACE_CSS)
                   .replace("__BUNDLED__",BUNDLED_JSON)
                   .replace("__DATA__",DATA_JSON))
