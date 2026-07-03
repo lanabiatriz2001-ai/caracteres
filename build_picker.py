@@ -164,10 +164,16 @@ for lab,fn in BADGE_LIST:
 BADGES_JSON=json.dumps(badges,ensure_ascii=False,separators=(",",":"))
 
 # ---------- kaomoji (emoticons de texto) ----------
-KAOMOJI = ["¯\\_(ツ)_/¯","(╯°□°)╯︵ ┻━┻","┬─┬ノ( º _ ºノ)","(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧","ʕ•ᴥ•ʔ","(◍•ᴗ•◍)",
- "(っ◔◡◔)っ","(¬‿¬)","(°□°)","(╥﹏╥)","(づ｡◕‿‿◕｡)づ","ᕕ( ᐛ )ᕗ","( •_•)","( •_•)>⌐■-■","(⌐■_■)",
- "ヽ(°〇°)ﾉ","(๑•̀ㅂ•́)و✧","(；一_一)","(ノ°益°)ノ","(☞ﾟヮﾟ)☞","(ง'̀-'́)ง","(｡◕‿◕｡)","(≧◡≦)","(ᵔᴥᵔ)",
- "\\(^o^)/","(T_T)","(^_^)","(-_-)","(o_o)","(>_<)","ヽ(´▽`)/","(￣▽￣)","(°ロ°)","щ(ﾟДﾟщ)"]
+KAOMOJI = [["¯\\_(ツ)_/¯","shrug ombro sei la tanto faz da no mesmo"],["(╯°□°)╯︵ ┻━┻","mesa flip raiva revolta table"],
+ ["┬─┬ノ( º _ ºノ)","mesa volta calma table"],["(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧","magia brilho feliz sparkle"],["ʕ•ᴥ•ʔ","urso bear fofo"],
+ ["(◍•ᴗ•◍)","fofo feliz cute"],["(っ◔◡◔)っ","abraco hug fofo"],["(¬‿¬)","malicioso smirk safado"],["(°□°)","surpresa choque"],
+ ["(╥﹏╥)","chorando triste cry"],["(づ｡◕‿‿◕｡)づ","abraco hug"],["ᕕ( ᐛ )ᕗ","correndo animado run"],["( •_•)","serio olhar"],
+ ["( •_•)>⌐■-■","oculos deal cool"],["(⌐■_■)","cool oculos deal"],["ヽ(°〇°)ﾉ","surpresa choque"],["(๑•̀ㅂ•́)و✧","determinado forca vamos"],
+ ["(；一_一)","desconfiado serio"],["(ノ°益°)ノ","raiva bravo furia"],["(☞ﾟヮﾟ)☞","aponta voce points"],["(ง'̀-'́)ง","luta briga fight"],
+ ["(｡◕‿◕｡)","fofo feliz cute"],["(≧◡≦)","feliz sorriso happy"],["(ᵔᴥᵔ)","cachorro dog fofo"],["\\(^o^)/","feliz comemora yay"],
+ ["(T_T)","chorando triste cry"],["(^_^)","feliz sorriso happy"],["(-_-)","entediado serio bored"],["(o_o)","surpresa olhos"],
+ ["(>_<)","dor frustrado aperto"],["ヽ(´▽`)/","feliz alegre"],["(￣▽￣)","sorriso satisfeito"],["(°ロ°)","choque surpresa"],
+ ["щ(ﾟДﾟщ)","porque why desespero"]]
 KAOMOJI_JSON=json.dumps(KAOMOJI,ensure_ascii=False,separators=(",",":"))
 
 # ---------- bandeiras ----------
@@ -622,8 +628,29 @@ function renderKaomoji(){
   grid.innerHTML='';
   const frag=document.createDocumentFragment();
   for(const k of KAOMOJI){
-    const d=document.createElement('div');d.className='cell kao';d.tabIndex=0;d.title=k;d.textContent=k;
-    d.onclick=()=>copyText(k);
+    const d=document.createElement('div');d.className='cell kao';d.tabIndex=0;d.title=k[0];d.textContent=k[0];
+    d.onclick=()=>copyText(k[0]);
+    frag.appendChild(d);
+  }
+  grid.appendChild(frag);
+}
+function renderMixed(items){
+  grid.classList.remove('userfont');grid.style.removeProperty('--cf');
+  grid.classList.toggle('badges', items.some(it=>it.k==='badge'||it.k==='kao'));
+  grid.innerHTML='';
+  if(!items.length){grid.innerHTML='<div id="empty">nada encontrado</div>';return;}
+  const frag=document.createDocumentFragment();
+  for(const it of items.slice(0,6000)){
+    const d=document.createElement('div');d.tabIndex=0;
+    if(it.k==='badge'){d.className='cell badge';d.title=it.label;
+      const im=document.createElement('img');im.src=it.u;im.alt=it.label;im.draggable=true;d.appendChild(im);d.onclick=()=>copyImage(it.u,it.label);}
+    else if(it.k==='kao'){d.className='cell kao';d.title=it.s;d.textContent=it.s;d.onclick=()=>copyText(it.s);}
+    else if(it.k==='flag'){d.className='cell';d.title=it.label;d.textContent=it.s;
+      d.style.fontFamily='"Apple Color Emoji","Twemoji Mozilla",sans-serif';d.style.fontVariantEmoji='emoji';d.onclick=()=>copyText(it.s);}
+    else {d.className='cell'+(favs.has(it.ch)?' fav':'');d.textContent=it.ch;d.dataset.ch=it.ch;d.dataset.nm=it.nm;
+      if(colors[it.ch]&&okColor(colors[it.ch]))d.style.color=colors[it.ch];
+      if(glyphFont[it.ch])d.style.fontFamily='"'+glyphFont[it.ch]+'",UD';
+      d.setAttribute('role','option');d.setAttribute('aria-label',it.nm+' '+it.ch);}
     frag.appendChild(d);
   }
   grid.appendChild(frag);
@@ -751,9 +778,9 @@ let tT;function showToast(g,m){toast.textContent='';
   toast.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>toast.classList.remove('show'),1150);}
 
 /* ---------- eventos ---------- */
-grid.addEventListener('click',e=>{const c=e.target.closest('.cell');if(c){updateInspector(c.dataset.ch,c.dataset.nm);copy(c.dataset.ch);}});
-grid.addEventListener('contextmenu',e=>{const c=e.target.closest('.cell');if(c){e.preventDefault();toggleFav(c.dataset.ch);}});
-grid.addEventListener('focusin',e=>{const c=e.target.closest('.cell');if(c)updateInspector(c.dataset.ch,c.dataset.nm);});
+grid.addEventListener('click',e=>{const c=e.target.closest('.cell');if(c&&c.dataset.ch){updateInspector(c.dataset.ch,c.dataset.nm);copy(c.dataset.ch);}});
+grid.addEventListener('contextmenu',e=>{const c=e.target.closest('.cell');if(c&&c.dataset.ch){e.preventDefault();toggleFav(c.dataset.ch);}});
+grid.addEventListener('focusin',e=>{const c=e.target.closest('.cell');if(c&&c.dataset.ch)updateInspector(c.dataset.ch,c.dataset.nm);});
 
 document.getElementById('impBtn').onclick=()=>fileInput.click();
 fileInput.addEventListener('change',async e=>{for(const f of e.target.files)await importFile(f);fileInput.value='';});
@@ -769,10 +796,13 @@ function doSearch(){const raw=search.value.trim(), q=raw.toLowerCase();
   if(!q){select(activeCat<3?firstVisibleCat():activeCat);return;}
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.remove('on'));
   curFont=null; const res=[], qhex=q.replace(/^(u\+|0x|&#x|\\u)/,'').replace(/;$/,'');
+  for(const b of BADGES) if(b.t.toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
+  for(const fl of BANDEIRAS) if(fl[0].toLowerCase().includes(q)) res.push({k:'flag',s:fl[1],label:fl[0]});
+  for(const km of KAOMOJI) if((km[1]||'').includes(q)) res.push({k:'kao',s:km[0]});
   for(const c of DATA)for(const [ch,nm] of c.i){
     if(hidden.has(ch))continue;
-    if(ch===raw||nm.toLowerCase().includes(q)||hex(ch).toLowerCase().includes(qhex)){res.push([ch,nm]);if(res.length>=8000)break;}}
-  render(res);}
+    if(ch===raw||nm.toLowerCase().includes(q)||hex(ch).toLowerCase().includes(qhex)){res.push({k:'char',ch:ch,nm:nm});if(res.length>=8000)break;}}
+  renderMixed(res);}
 
 document.getElementById('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   [...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x===b));
