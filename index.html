@@ -377,9 +377,6 @@ function updateInspector(ch,nm){
   sel=ch; const cp=ch.codePointAt(0), h=hex(ch), ech=esc(ch);
   const stylep=(curFont?'font-family:&quot;'+esc(curFont)+'&quot;,var(--font);':'')+((colors[ch]&&okColor(colors[ch]))?'color:'+colors[ch]+';':'');
   const gstyle = stylep?' style="'+stylep+'"':'';
-  let vars='';
-  const fonts = curFont ? [['(esta fonte)',curFont],...VARFONTS] : VARFONTS;
-  fonts.forEach(([lab,fam])=>{vars+='<div class="vsw" title="'+esc(fam)+'" style="font-family:&quot;'+esc(fam)+'&quot;,UD"><div class="vg">'+ech+'</div><div class="vl">'+esc(lab)+'</div></div>';});
   const forms=[['U+'+h,'U+'+h],['&amp;#'+cp+';','&#'+cp+';'],['&amp;#x'+h+';','&#x'+h+';'],['\\u'+h,'\\u'+h],['CSS \\'+h,'\\'+h+' ']];
   const chips=forms.map((f,i)=>'<button class="chip" data-i="'+i+'">'+f[0]+'</button>').join('');
   inspector.innerHTML=
@@ -397,17 +394,26 @@ function updateInspector(ch,nm){
     '<div class="palette">'+PALETTE.map(c=>'<button class="csw" data-c="'+c+'" title="'+c+'" style="background:'+c+'"></button>').join('')+'</div>'+
     ((cp>=0x1F000||(cp>=0x2600&&cp<=0x27BF))?'<div class="hint">A cor não afeta emoji colorido (troque para Mono)</div>':'')+
     '<div class="ins-sec">Copiar como</div><div id="insChips">'+chips+'</div>'+
-    '<div class="ins-sec">Variações de fonte</div><div id="insVars">'+vars+'</div>'+
+    '<div class="ins-sec">Variações de fonte</div><div id="insVars"></div>'+
     (('queryLocalFonts' in window)?'<button class="ibtn ghost" id="ibAll" style="margin-top:8px">＋ Todas as fontes do sistema</button>':'');
   document.getElementById('ibCopy').onclick=()=>copy(ch);
   document.getElementById('ibFav').onclick=()=>{toggleFav(ch);updateInspector(ch,nm);};
   inspector.querySelectorAll('.chip').forEach(b=>b.onclick=()=>copyText(forms[+b.dataset.i][1]));
-  inspector.querySelectorAll('.vsw').forEach(v=>v.onclick=()=>copy(ch));
   const ab=document.getElementById('ibAll'); if(ab) ab.onclick=()=>showAllFonts(ch,ab);
   const cin=document.getElementById('ibColor'); if(cin){cin.oninput=()=>setColor(ch,cin.value); cin.onchange=()=>updateInspector(ch,nm);}
   const nc=document.getElementById('ibNoColor'); if(nc) nc.onclick=()=>clearColor(ch,nm);
   const hb=document.getElementById('ibHide'); if(hb) hb.onclick=()=>setHidden(ch,nm,!hidden.has(ch));
   inspector.querySelectorAll('.csw').forEach(b=>b.onclick=()=>{setColor(ch,b.dataset.c);updateInspector(ch,nm);});
+  clearTimeout(_varTimer); _varTimer=setTimeout(function(){renderVariations(ch);},16);
+}
+let _varTimer=null;
+function renderVariations(ch){
+  if(sel!==ch)return;
+  const vars=document.getElementById('insVars'); if(!vars)return;
+  const ech=esc(ch);
+  const fonts = curFont ? [['(esta fonte)',curFont],...VARFONTS] : VARFONTS;
+  vars.innerHTML=fonts.map(function(p){return '<div class="vsw" title="'+esc(p[1])+'" style="font-family:&quot;'+esc(p[1])+'&quot;,UD"><div class="vg">'+ech+'</div><div class="vl">'+esc(p[0])+'</div></div>';}).join('');
+  vars.querySelectorAll('.vsw').forEach(function(v){v.onclick=function(){copy(ch);};});
 }
 function setColor(ch,v){if(!okColor(v))return;colors[ch]=v;saveColors();
   const c=grid.querySelector('.cell[data-ch="'+CSS.escape(ch)+'"]');if(c)c.style.color=v;
