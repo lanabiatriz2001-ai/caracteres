@@ -464,10 +464,9 @@ let tT;function showToast(g,m){toast.textContent='';
   toast.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>toast.classList.remove('show'),1150);}
 
 /* ---------- eventos ---------- */
-grid.addEventListener('click',e=>{const c=e.target.closest('.cell');if(c)copy(c.dataset.ch);});
+grid.addEventListener('click',e=>{const c=e.target.closest('.cell');if(c){updateInspector(c.dataset.ch,c.dataset.nm);copy(c.dataset.ch);}});
 grid.addEventListener('contextmenu',e=>{const c=e.target.closest('.cell');if(c){e.preventDefault();toggleFav(c.dataset.ch);}});
 grid.addEventListener('focusin',e=>{const c=e.target.closest('.cell');if(c)updateInspector(c.dataset.ch,c.dataset.nm);});
-grid.addEventListener('mouseover',e=>{const c=e.target.closest('.cell');if(c)updateInspector(c.dataset.ch,c.dataset.nm);});
 
 document.getElementById('impBtn').onclick=()=>fileInput.click();
 fileInput.addEventListener('change',async e=>{for(const f of e.target.files)await importFile(f);fileInput.value='';});
