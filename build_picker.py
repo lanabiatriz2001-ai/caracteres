@@ -379,7 +379,7 @@ __FONTFACE__
       <svg class="icon" viewBox="0 0 16 16"><line x1="8" y1="3" x2="8" y2="13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="3" y1="8" x2="13" y2="8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
       Fonte
     </button>
-    <input type="file" id="fileInput" accept=".ttf,.otf,.ttc,font/ttf,font/otf" multiple hidden>
+    <input type="file" id="fileInput" accept=".ttf,.otf,.ttc,font/ttf,font/otf" multiple style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
   </header>
   <nav id="sidebar"></nav>
   <main id="grid" role="listbox" aria-label="caracteres"></main>
@@ -490,15 +490,17 @@ async function addFontCore(buf, label, id){
 }
 async function importFile(file){
   if(!/\.(ttf|otf|ttc)$/i.test(file.name)){showToast('','formato não suportado: '+file.name);return;}
-  const buf=await file.arrayBuffer();
+  let buf;
+  try{ buf=await file.arrayBuffer(); }catch(e){ showToast('','não consegui ler '+file.name); return; }
   const id='f'+Date.now()+Math.floor(Math.random()*1e5);
   const label=file.name.replace(/\.(ttf|otf|ttc)$/i,'');
   try{
     const n=await addFontCore(buf,label,id);
-    await idbPut({id,label,buf});
+    learnGlyphFonts();
     buildSidebar(); select(UBASE+NB+userFonts.length-1);
     showToast('','“'+label+'” · '+n+' glifos');
-  }catch(e){ showToast('', e.message||'falha ao importar'); }
+    try{ if(db) await idbPut({id,label,buf}); }catch(e){}
+  }catch(e){ showToast('', (e&&e.message)||'falha ao importar'); }
 }
 async function removeFont(id){
   const k=userFonts.findIndex(f=>f.id===id); if(k<0)return;
