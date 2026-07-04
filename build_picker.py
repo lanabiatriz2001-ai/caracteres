@@ -21,6 +21,7 @@ CATS = [
     ("Sobrescritos", "ˣ", [(0x00AA,0x00AA),(0x00BA,0x00BA),(0x02B0,0x02FF),(0x1D2C,0x1D6A)]),
     ("Estilizadas",  "𝓐", [(0x1D400,0x1D7FF)]),
     ("Editorial",    "§", [(0x00A7,0x00A7),(0x00A9,0x00A9),(0x00AB,0x00AB),(0x00AE,0x00AE),(0x00B0,0x00B0),(0x00B6,0x00B6),(0x00BB,0x00BB),(0x2100,0x214F)]),
+    ("Jurídico",     "⚖", [(0x00A7,0x00A7),(0x00B6,0x00B6),(0x204B,0x204B),(0x2020,0x2021),(0x203B,0x203B),(0x2042,0x2042),(0x2116,0x2117),(0x00A9,0x00A9),(0x00AE,0x00AE),(0x2120,0x2122),(0x2694,0x2696),(0x2690,0x2691),(0x00AB,0x00AB),(0x00BB,0x00BB),(0x2039,0x203A),(0x2610,0x2612),(0x2713,0x2714),(0x2717,0x2718),(0x261A,0x261F),(0x2030,0x2030),(0x2032,0x2033),(0x2051,0x2051),(0x203D,0x203D)]),
     ("Moeda",        "€", [(0x20A0,0x20BF)]),
     ("Pontuacao",    "¶", [(0x2000,0x206F),(0x2E00,0x2E7F)]),
     ("Circulos/Caixas","◉", [(0x2460,0x24FF),(0x2776,0x2793),(0x2500,0x257F),(0x2580,0x259F)]),
@@ -218,6 +219,37 @@ for lab,fn,kw in ICON3D_LIST:
     if os.path.exists(p):
         icons3d.append({"t":lab,"kw":kw,"u":"data:image/png;base64,"+base64.b64encode(open(p,'rb').read()).decode()})
 ICONS3D_JSON=json.dumps(icons3d,ensure_ascii=False,separators=(",",":"))
+
+# ---------- stickers 3D jurídicos (Direito) ----------
+ICONLAW_DIR = os.path.expanduser("~/Downloads/Freenotes-3D-Direito")
+ICONLAW_LIST = [
+ ("Martelo","dir_martelo.png","martelo juiz sentenca julgar gavel decisao"),
+ ("Balança","dir_balanca.png","balanca justica equidade isonomia"),
+ ("Tribunal","dir_tribunal.png","tribunal forum stf stj corte instancia"),
+ ("Código","dir_codigo.png","codigo lei livro vade mecum cf cc cp"),
+ ("Escudo","dir_escudo.png","escudo garantia protecao seguranca direito"),
+ ("Acordo","dir_acordo.png","acordo contrato negocio pacto transacao"),
+ ("Diploma","dir_diploma.png","diploma pergaminho oab formatura bacharel"),
+ ("Contrato","dir_contrato.png","contrato documento peticao instrumento"),
+ ("Selo","dir_selo.png","selo autenticado firma reconhecida oficial"),
+ ("Medalha","dir_medalha.png","medalha honra merito premio distincao"),
+ ("Digital","dir_digital.png","digital identidade prova pericia biometria"),
+ ("Polícia","dir_policia.png","policia delegacia autoridade inquerito"),
+ ("Voto","dir_voto.png","voto eleicao urna democracia colegiado"),
+ ("Sigilo","dir_sigilo.png","sigilo segredo confidencial cadeado"),
+ ("Chave","dir_chave.png","chave acesso solucao habeas"),
+ ("Prova","dir_prova.png","prova checagem verificacao pericia"),
+ ("Partes","dir_partes.png","partes autor reu litigantes advogado"),
+ ("Apólice","dir_apolice.png","apolice politica norma regulamento clausula"),
+ ("Caneta","dir_caneta.png","caneta assinar redigir peticao parecer"),
+ ("Cautela","dir_urgente.png","cautela ressalva pegadinha atencao alerta"),
+]
+icons_law=[]
+for lab,fn,kw in ICONLAW_LIST:
+    p=os.path.join(ICONLAW_DIR,fn)
+    if os.path.exists(p):
+        icons_law.append({"t":lab,"kw":kw,"u":"data:image/png;base64,"+base64.b64encode(open(p,'rb').read()).decode()})
+ICONSLAW_JSON=json.dumps(icons_law,ensure_ascii=False,separators=(",",":"))
 
 # ---------- kaomoji (emoticons de texto) ----------
 KAOMOJI = [["¯\\_(ツ)_/¯","shrug ombro sei la tanto faz da no mesmo"],["(╯°□°)╯︵ ┻━┻","mesa flip raiva revolta table"],
@@ -467,9 +499,10 @@ const DATA = __DATA__;
 const BUNDLED = __BUNDLED__;
 const BADGES = __BADGES__;
 const ICONS3D = __ICONS3D__;
+const ICONSLAW = __ICONSLAW__;
 const KAOMOJI = __KAOMOJI__;
 const BANDEIRAS = __BANDEIRAS__;
-const BIDX = -5, KIDX = -6, FIDX = -7, D3IDX = -8;
+const BIDX = -5, KIDX = -6, FIDX = -7, D3IDX = -8, LWIDX = -9;
 const NB = BUNDLED.length;
 const UBASE = 3 + DATA.length;
 const hex = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
@@ -663,6 +696,7 @@ function buildSidebar(){
   sidebar.appendChild(head('Categorias'));
   if(BADGES.length) sidebar.appendChild(sbRow({t:'Etiquetas',ic:'🏷',items:BADGES},BIDX));
   if(ICONS3D.length) sidebar.appendChild(sbRow({t:'3D',ic:'◐',items:ICONS3D},D3IDX));
+  if(ICONSLAW.length) sidebar.appendChild(sbRow({t:'Direito',ic:'⚖',items:ICONSLAW},LWIDX));
   if(KAOMOJI.length) sidebar.appendChild(sbRow({t:'Kaomoji',ic:'ツ',items:KAOMOJI},KIDX));
   if(BANDEIRAS.length) sidebar.appendChild(sbRow({t:'Bandeiras',ic:'⚑',items:BANDEIRAS},FIDX));
   DATA.forEach((c,i)=>{ if(!hiddenCats.has(c.t)) sidebar.appendChild(sbRow(c,i+3,{catHide:c.t})); });
@@ -748,7 +782,8 @@ function select(i){
   curFont=famFor(i);
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.toggle('on',+r.dataset.idx===i));
   if(i===BIDX){renderBadges();grid.scrollTop=0;return;}
-  if(i===D3IDX){renderIcons3D();grid.scrollTop=0;return;}
+  if(i===D3IDX){renderImgCat(ICONS3D);grid.scrollTop=0;return;}
+  if(i===LWIDX){renderImgCat(ICONSLAW);grid.scrollTop=0;return;}
   if(i===KIDX){renderKaomoji();grid.scrollTop=0;return;}
   if(i===FIDX){renderFlags();grid.scrollTop=0;return;}
   render(itemsFor(i)); grid.scrollTop=0;
@@ -786,11 +821,11 @@ function renderBadges(){
   }
   grid.appendChild(frag);
 }
-function renderIcons3D(){
+function renderImgCat(list){
   grid.classList.remove('userfont');grid.style.removeProperty('--cf');grid.classList.add('badges');
   grid.innerHTML='';
   const frag=document.createDocumentFragment();
-  for(const b of ICONS3D){
+  for(const b of list){
     const d=document.createElement('div');d.className='cell badge i3d';d.tabIndex=0;d.title=b.t;
     const im=document.createElement('img');im.src=b.u;im.alt=b.t;im.draggable=true;
     d.appendChild(im);d.onclick=()=>copyImage(b.u,b.t);
@@ -974,6 +1009,7 @@ function doSearch(){const raw=search.value.trim(), q=raw.toLowerCase();
   curFont=null; const res=[], qhex=q.replace(/^(u\+|0x|&#x|\\u)/,'').replace(/;$/,'');
   for(const b of BADGES) if(b.t.toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
   for(const b of ICONS3D) if((b.t+' '+(b.kw||'')).toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
+  for(const b of ICONSLAW) if((b.t+' '+(b.kw||'')).toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
   for(const fl of BANDEIRAS) if(fl[0].toLowerCase().includes(q)) res.push({k:'flag',s:fl[1],label:fl[0]});
   for(const km of KAOMOJI) if((km[1]||'').includes(q)) res.push({k:'kao',s:km[0]});
   for(const c of DATA)for(const [ch,nm] of c.i){
@@ -1028,6 +1064,7 @@ out_dir=os.path.expanduser("~/Documents/caracteres" if PUBLIC else "~/Downloads/
 os.makedirs(out_dir,exist_ok=True)
 html_out=(TEMPLATE.replace("__BADGES__",BADGES_JSON)
                   .replace("__ICONS3D__",ICONS3D_JSON)
+                  .replace("__ICONSLAW__",ICONSLAW_JSON)
                   .replace("__KAOMOJI__",KAOMOJI_JSON)
                   .replace("__BANDEIRAS__",BANDEIRAS_JSON)
                   .replace("__FONTFACE__",FONTFACE_CSS)
