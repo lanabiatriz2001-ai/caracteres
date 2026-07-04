@@ -65,6 +65,14 @@ try:
         _p=_l.split()
         if len(_p)==2: _MSCP[_p[0]]=int(_p[1],16)
 except FileNotFoundError: pass
+_msavail=None
+try:
+    from fontTools.ttLib import TTFont as _TT
+    _mf=_TT(os.path.expanduser("~/Documents/FONTES/MaterialSymbolsOutlined-Regular.ttf"))
+    _msavail=set()
+    for _tb in _mf["cmap"].tables: _msavail.update(_tb.cmap.keys())
+    _mf.close()
+except Exception: _msavail=None
 LAWCATS=[("Direito","⚖","direito.json"),("Justiça","♎","justica.json"),
          ("Tribunal","🏛","tribunal.json"),("Polícia","🛡","policia.json"),
          ("Advocacia","§","advocacia.json")]
@@ -75,7 +83,8 @@ for _t,_ic,_fn in LAWCATS:
     _its=[]
     for _e in json.load(open(_fp,encoding="utf-8")):
         _cp=_MSCP.get(_e.get("icon"))
-        if _cp: _its.append([chr(_cp), _e.get("label",_e.get("icon"))])
+        if _cp and (_msavail is None or _cp in _msavail):
+            _its.append([chr(_cp), _e.get("label",_e.get("icon"))])
     if _its:
         data.append({"t":_t,"ic":_ic,"i":_its}); total+=len(_its)
 DATA_JSON=json.dumps(data,ensure_ascii=False,separators=(",",":"))
