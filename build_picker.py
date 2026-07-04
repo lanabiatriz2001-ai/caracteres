@@ -163,6 +163,62 @@ for lab,fn in BADGE_LIST:
         badges.append({"t":lab,"u":"data:image/png;base64,"+base64.b64encode(open(p,'rb').read()).decode()})
 BADGES_JSON=json.dumps(badges,ensure_ascii=False,separators=(",",":"))
 
+# ---------- stickers 3D (esferas brilhantes) ----------
+ICON3D_DIR = os.path.expanduser("~/Downloads/Freenotes-3D")
+ICON3D_LIST = [
+ ("Seta →","seta_direita.png","seta direita logo entao portanto"),
+ ("Seta ↑","seta_cima.png","seta cima sobe aumenta"),
+ ("Seta ↓","seta_baixo.png","seta baixo desce diminui"),
+ ("Sobe","sobe.png","tendencia sobe cresce alta"),
+ ("Desce","desce.png","tendencia desce cai baixa"),
+ ("Troca","troca.png","troca compara versus"),
+ ("Voltar","volta.png","voltar desfazer anterior"),
+ ("Próximo","proximo.png","proximo avancar continua"),
+ ("Check","check.png","certo ok correto sim feito"),
+ ("Feito","feito.png","feito concluido pronto done"),
+ ("Erro","erro.png","errado nao x incorreto falso"),
+ ("Bloqueado","bloqueado.png","proibido bloqueado nao pode"),
+ ("Verdadeiro","verdadeiro.png","verdadeiro verificado confirmado"),
+ ("Dúvida","duvida.png","duvida pergunta questao ajuda"),
+ ("Tudo feito","feito_tudo.png","tudo feito completo revisado"),
+ ("Atenção","atencao.png","atencao cuidado alerta"),
+ ("Importante","importante.png","importante urgente prioridade"),
+ ("Cuidado","cuidado.png","cuidado perigo problema"),
+ ("Cai muito","cai_muito.png","cai muito quente prova hot"),
+ ("Novo","novo.png","novo novidade recente"),
+ ("Aviso","aviso.png","aviso anuncio comunicado"),
+ ("Dica","dica.png","dica ideia insight"),
+ ("Macete","macete.png","macete truque atalho"),
+ ("Estrela","estrela.png","estrela favorito destaque"),
+ ("Chave","chave.png","chave ponto chave essencial"),
+ ("Fixar","fixar.png","fixar lembrar pin"),
+ ("Marcador","marcador.png","marcador salvar bookmark"),
+ ("Decoreba","decoreba.png","decoreba memorizar mente"),
+ ("Livro","livro.png","livro doutrina leitura"),
+ ("Resumo","resumo.png","resumo sintese resumir"),
+ ("Escola","escola.png","escola aula estudo faculdade"),
+ ("Balança","balanca.png","balanca justica jurisprudencia"),
+ ("Lei","lei.png","lei martelo julgamento sentenca"),
+ ("Tribunal","tribunal.png","tribunal stf stj corte"),
+ ("Prazo","prazo.png","prazo tempo relogio deadline"),
+ ("Histórico","historia.png","historia revisar recente tempo"),
+ ("Alvo","alvo.png","alvo objetivo foco meta"),
+ ("Coração","coracao.png","coracao amor gosto"),
+ ("Raio","raio.png","raio rapido energia poder"),
+ ("Foguete","foguete.png","foguete lancar comecar rapido"),
+ ("Troféu","trofeu.png","trofeu premio vitoria melhor"),
+ ("Grifar","grifar.png","grifar marcar editar anotar"),
+ ("Citação","citacao.png","citacao aspas quote transcricao"),
+ ("Lista","lista.png","lista checklist itens tarefas"),
+ ("Prova","prova.png","prova questao teste exame"),
+]
+icons3d=[]
+for lab,fn,kw in ICON3D_LIST:
+    p=os.path.join(ICON3D_DIR,fn)
+    if os.path.exists(p):
+        icons3d.append({"t":lab,"kw":kw,"u":"data:image/png;base64,"+base64.b64encode(open(p,'rb').read()).decode()})
+ICONS3D_JSON=json.dumps(icons3d,ensure_ascii=False,separators=(",",":"))
+
 # ---------- kaomoji (emoticons de texto) ----------
 KAOMOJI = [["¯\\_(ツ)_/¯","shrug ombro sei la tanto faz da no mesmo"],["(╯°□°)╯︵ ┻━┻","mesa flip raiva revolta table"],
  ["┬─┬ノ( º _ ºノ)","mesa volta calma table"],["(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧","magia brilho feliz sparkle"],["ʕ•ᴥ•ʔ","urso bear fofo"],
@@ -301,6 +357,7 @@ __FONTFACE__
   #grid.badges{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;}
   .cell.badge{aspect-ratio:auto;width:auto;height:auto;padding:6px 8px;border-radius:13px;}
   .cell.badge img{height:26px;width:auto;display:block;}
+  .cell.i3d{padding:3px;border-radius:14px;background:transparent;} .cell.i3d img{height:54px;}
   .cell.kao{aspect-ratio:auto;width:auto;height:auto;padding:8px 12px;font-size:16px;line-height:1.25;
     white-space:nowrap;font-family:"Hiragino Sans","Apple Symbols",Symbola,var(--font);color:var(--txt);}
   .cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:12px;
@@ -409,9 +466,10 @@ __FONTFACE__
 const DATA = __DATA__;
 const BUNDLED = __BUNDLED__;
 const BADGES = __BADGES__;
+const ICONS3D = __ICONS3D__;
 const KAOMOJI = __KAOMOJI__;
 const BANDEIRAS = __BANDEIRAS__;
-const BIDX = -5, KIDX = -6, FIDX = -7;
+const BIDX = -5, KIDX = -6, FIDX = -7, D3IDX = -8;
 const NB = BUNDLED.length;
 const UBASE = 3 + DATA.length;
 const hex = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
@@ -604,6 +662,7 @@ function buildSidebar(){
   COLL.forEach((c,i)=>sidebar.appendChild(sbRow(c,i)));
   sidebar.appendChild(head('Categorias'));
   if(BADGES.length) sidebar.appendChild(sbRow({t:'Etiquetas',ic:'🏷',items:BADGES},BIDX));
+  if(ICONS3D.length) sidebar.appendChild(sbRow({t:'3D',ic:'◐',items:ICONS3D},D3IDX));
   if(KAOMOJI.length) sidebar.appendChild(sbRow({t:'Kaomoji',ic:'ツ',items:KAOMOJI},KIDX));
   if(BANDEIRAS.length) sidebar.appendChild(sbRow({t:'Bandeiras',ic:'⚑',items:BANDEIRAS},FIDX));
   DATA.forEach((c,i)=>{ if(!hiddenCats.has(c.t)) sidebar.appendChild(sbRow(c,i+3,{catHide:c.t})); });
@@ -689,6 +748,7 @@ function select(i){
   curFont=famFor(i);
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.toggle('on',+r.dataset.idx===i));
   if(i===BIDX){renderBadges();grid.scrollTop=0;return;}
+  if(i===D3IDX){renderIcons3D();grid.scrollTop=0;return;}
   if(i===KIDX){renderKaomoji();grid.scrollTop=0;return;}
   if(i===FIDX){renderFlags();grid.scrollTop=0;return;}
   render(itemsFor(i)); grid.scrollTop=0;
@@ -720,6 +780,18 @@ function renderBadges(){
   const frag=document.createDocumentFragment();
   for(const b of BADGES){
     const d=document.createElement('div');d.className='cell badge';d.tabIndex=0;d.title=b.t;
+    const im=document.createElement('img');im.src=b.u;im.alt=b.t;im.draggable=true;
+    d.appendChild(im);d.onclick=()=>copyImage(b.u,b.t);
+    frag.appendChild(d);
+  }
+  grid.appendChild(frag);
+}
+function renderIcons3D(){
+  grid.classList.remove('userfont');grid.style.removeProperty('--cf');grid.classList.add('badges');
+  grid.innerHTML='';
+  const frag=document.createDocumentFragment();
+  for(const b of ICONS3D){
+    const d=document.createElement('div');d.className='cell badge i3d';d.tabIndex=0;d.title=b.t;
     const im=document.createElement('img');im.src=b.u;im.alt=b.t;im.draggable=true;
     d.appendChild(im);d.onclick=()=>copyImage(b.u,b.t);
     frag.appendChild(d);
@@ -901,6 +973,7 @@ function doSearch(){const raw=search.value.trim(), q=raw.toLowerCase();
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.remove('on'));
   curFont=null; const res=[], qhex=q.replace(/^(u\+|0x|&#x|\\u)/,'').replace(/;$/,'');
   for(const b of BADGES) if(b.t.toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
+  for(const b of ICONS3D) if((b.t+' '+(b.kw||'')).toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
   for(const fl of BANDEIRAS) if(fl[0].toLowerCase().includes(q)) res.push({k:'flag',s:fl[1],label:fl[0]});
   for(const km of KAOMOJI) if((km[1]||'').includes(q)) res.push({k:'kao',s:km[0]});
   for(const c of DATA)for(const [ch,nm] of c.i){
@@ -954,6 +1027,7 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
 out_dir=os.path.expanduser("~/Documents/caracteres" if PUBLIC else "~/Downloads/CharPicker")
 os.makedirs(out_dir,exist_ok=True)
 html_out=(TEMPLATE.replace("__BADGES__",BADGES_JSON)
+                  .replace("__ICONS3D__",ICONS3D_JSON)
                   .replace("__KAOMOJI__",KAOMOJI_JSON)
                   .replace("__BANDEIRAS__",BANDEIRAS_JSON)
                   .replace("__FONTFACE__",FONTFACE_CSS)
