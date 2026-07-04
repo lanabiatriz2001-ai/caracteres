@@ -174,12 +174,21 @@ def load_stickers(folder):
                 out.append({"t":it["label"],"kw":it.get("kw",""),
                             "u":"data:image/png;base64,"+base64.b64encode(open(p,"rb").read()).decode()})
     return out
-icons3d      = load_stickers(os.path.expanduser("~/Downloads/Freenotes-3D"))
-icons_law    = load_stickers(os.path.expanduser("~/Downloads/Freenotes-3D-Direito"))
-icons_termos = load_stickers(os.path.expanduser("~/Downloads/Freenotes-Termos"))
-ICONS3D_JSON=json.dumps(icons3d,ensure_ascii=False,separators=(",",":"))
-ICONSLAW_JSON=json.dumps(icons_law,ensure_ascii=False,separators=(",",":"))
-ICONSTERMOS_JSON=json.dumps(icons_termos,ensure_ascii=False,separators=(",",":"))
+IMG_CATEGORIES = [
+  ("3d","3D","◐",True,False,"~/Downloads/Freenotes-3D"),
+  ("direito","Direito","⚖",True,True,"~/Downloads/Freenotes-3D-Direito"),
+  ("justica","Justiça","⚖",True,True,"~/Downloads/Freenotes-Justica"),
+  ("tribunal","Tribunal","🏛",True,True,"~/Downloads/Freenotes-Tribunal"),
+  ("policia","Polícia","🛡",True,True,"~/Downloads/Freenotes-Policia"),
+  ("advocacia","Advocacia","§",True,True,"~/Downloads/Freenotes-Advocacia"),
+  ("termos","Termos Jur.","🏷",False,False,"~/Downloads/Freenotes-Termos"),
+]
+imgcats=[]
+for _i,(_cid,_name,_ic,_big,_mono,_folder) in enumerate(IMG_CATEGORIES):
+    _items=load_stickers(os.path.expanduser(_folder))
+    if _items:
+        imgcats.append({"id":_cid,"name":_name,"ic":_ic,"big":_big,"mono":_mono,"idx":-100-_i,"items":_items})
+IMGCATS_JSON=json.dumps(imgcats,ensure_ascii=False,separators=(",",":"))
 
 # ---------- kaomoji (emoticons de texto) ----------
 KAOMOJI = [["¯\\_(ツ)_/¯","shrug ombro sei la tanto faz da no mesmo"],["(╯°□°)╯︵ ┻━┻","mesa flip raiva revolta table"],
@@ -320,6 +329,8 @@ __FONTFACE__
   .cell.badge{aspect-ratio:auto;width:auto;height:auto;padding:6px 8px;border-radius:13px;}
   .cell.badge img{height:26px;width:auto;display:block;}
   .cell.i3d{padding:3px;border-radius:14px;background:transparent;} .cell.i3d img{height:54px;}
+  .cell.monoi{background:#FBFAF6;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);} .cell.monoi img{height:40px;}
+  .cell.monoi:hover{background:#fff;}
   .cell.kao{aspect-ratio:auto;width:auto;height:auto;padding:8px 12px;font-size:16px;line-height:1.25;
     white-space:nowrap;font-family:"Hiragino Sans","Apple Symbols",Symbola,var(--font);color:var(--txt);}
   .cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:12px;
@@ -428,12 +439,10 @@ __FONTFACE__
 const DATA = __DATA__;
 const BUNDLED = __BUNDLED__;
 const BADGES = __BADGES__;
-const ICONS3D = __ICONS3D__;
-const ICONSLAW = __ICONSLAW__;
-const ICONSTERMOS = __ICONSTERMOS__;
+const IMGCATS = __IMGCATS__;
 const KAOMOJI = __KAOMOJI__;
 const BANDEIRAS = __BANDEIRAS__;
-const BIDX = -5, KIDX = -6, FIDX = -7, D3IDX = -8, LWIDX = -9, TRIDX = -10;
+const BIDX = -5, KIDX = -6, FIDX = -7;
 const NB = BUNDLED.length;
 const UBASE = 3 + DATA.length;
 const hex = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
@@ -626,9 +635,7 @@ function buildSidebar(){
   COLL.forEach((c,i)=>sidebar.appendChild(sbRow(c,i)));
   sidebar.appendChild(head('Categorias'));
   if(BADGES.length) sidebar.appendChild(sbRow({t:'Etiquetas',ic:'🏷',items:BADGES},BIDX));
-  if(ICONS3D.length) sidebar.appendChild(sbRow({t:'3D',ic:'◐',items:ICONS3D},D3IDX));
-  if(ICONSLAW.length) sidebar.appendChild(sbRow({t:'Direito',ic:'⚖',items:ICONSLAW},LWIDX));
-  if(ICONSTERMOS.length) sidebar.appendChild(sbRow({t:'Termos Jur.',ic:'🏛',items:ICONSTERMOS},TRIDX));
+  for(const c of IMGCATS) sidebar.appendChild(sbRow({t:c.name,ic:c.ic,items:c.items}, c.idx));
   if(KAOMOJI.length) sidebar.appendChild(sbRow({t:'Kaomoji',ic:'ツ',items:KAOMOJI},KIDX));
   if(BANDEIRAS.length) sidebar.appendChild(sbRow({t:'Bandeiras',ic:'⚑',items:BANDEIRAS},FIDX));
   DATA.forEach((c,i)=>{ if(!hiddenCats.has(c.t)) sidebar.appendChild(sbRow(c,i+3,{catHide:c.t})); });
@@ -714,9 +721,7 @@ function select(i){
   curFont=famFor(i);
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.toggle('on',+r.dataset.idx===i));
   if(i===BIDX){renderBadges();grid.scrollTop=0;return;}
-  if(i===D3IDX){renderImgCat(ICONS3D,true);grid.scrollTop=0;return;}
-  if(i===LWIDX){renderImgCat(ICONSLAW,true);grid.scrollTop=0;return;}
-  if(i===TRIDX){renderImgCat(ICONSTERMOS,false);grid.scrollTop=0;return;}
+  {const imc=IMGCATS.find(c=>c.idx===i); if(imc){renderImgCat(imc.items,imc.big,imc.mono);grid.scrollTop=0;return;}}
   if(i===KIDX){renderKaomoji();grid.scrollTop=0;return;}
   if(i===FIDX){renderFlags();grid.scrollTop=0;return;}
   render(itemsFor(i)); grid.scrollTop=0;
@@ -754,12 +759,12 @@ function renderBadges(){
   }
   grid.appendChild(frag);
 }
-function renderImgCat(list, big){
+function renderImgCat(list, big, mono){
   grid.classList.remove('userfont');grid.style.removeProperty('--cf');grid.classList.add('badges');
   grid.innerHTML='';
   const frag=document.createDocumentFragment();
   for(const b of list){
-    const d=document.createElement('div');d.className='cell badge'+(big?' i3d':'');d.tabIndex=0;d.title=b.t;
+    const d=document.createElement('div');d.className='cell badge'+(big?' i3d':'')+(mono?' monoi':'');d.tabIndex=0;d.title=b.t;
     const im=document.createElement('img');im.src=b.u;im.alt=b.t;im.draggable=true;
     d.appendChild(im);d.onclick=()=>copyImage(b.u,b.t);
     frag.appendChild(d);
@@ -941,9 +946,7 @@ function doSearch(){const raw=search.value.trim(), q=raw.toLowerCase();
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.remove('on'));
   curFont=null; const res=[], qhex=q.replace(/^(u\+|0x|&#x|\\u)/,'').replace(/;$/,'');
   for(const b of BADGES) if(b.t.toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
-  for(const b of ICONS3D) if((b.t+' '+(b.kw||'')).toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
-  for(const b of ICONSLAW) if((b.t+' '+(b.kw||'')).toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
-  for(const b of ICONSTERMOS) if((b.t+' '+(b.kw||'')).toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
+  for(const c of IMGCATS) for(const b of c.items) if((b.t+' '+(b.kw||'')).toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
   for(const fl of BANDEIRAS) if(fl[0].toLowerCase().includes(q)) res.push({k:'flag',s:fl[1],label:fl[0]});
   for(const km of KAOMOJI) if((km[1]||'').includes(q)) res.push({k:'kao',s:km[0]});
   for(const c of DATA)for(const [ch,nm] of c.i){
@@ -997,9 +1000,7 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
 out_dir=os.path.expanduser("~/Documents/caracteres" if PUBLIC else "~/Downloads/CharPicker")
 os.makedirs(out_dir,exist_ok=True)
 html_out=(TEMPLATE.replace("__BADGES__",BADGES_JSON)
-                  .replace("__ICONS3D__",ICONS3D_JSON)
-                  .replace("__ICONSLAW__",ICONSLAW_JSON)
-                  .replace("__ICONSTERMOS__",ICONSTERMOS_JSON)
+                  .replace("__IMGCATS__",IMGCATS_JSON)
                   .replace("__KAOMOJI__",KAOMOJI_JSON)
                   .replace("__BANDEIRAS__",BANDEIRAS_JSON)
                   .replace("__FONTFACE__",FONTFACE_CSS)
