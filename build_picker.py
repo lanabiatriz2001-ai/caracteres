@@ -164,92 +164,22 @@ for lab,fn in BADGE_LIST:
         badges.append({"t":lab,"u":"data:image/png;base64,"+base64.b64encode(open(p,'rb').read()).decode()})
 BADGES_JSON=json.dumps(badges,ensure_ascii=False,separators=(",",":"))
 
-# ---------- stickers 3D (esferas brilhantes) ----------
-ICON3D_DIR = os.path.expanduser("~/Downloads/Freenotes-3D")
-ICON3D_LIST = [
- ("Seta →","seta_direita.png","seta direita logo entao portanto"),
- ("Seta ↑","seta_cima.png","seta cima sobe aumenta"),
- ("Seta ↓","seta_baixo.png","seta baixo desce diminui"),
- ("Sobe","sobe.png","tendencia sobe cresce alta"),
- ("Desce","desce.png","tendencia desce cai baixa"),
- ("Troca","troca.png","troca compara versus"),
- ("Voltar","volta.png","voltar desfazer anterior"),
- ("Próximo","proximo.png","proximo avancar continua"),
- ("Check","check.png","certo ok correto sim feito"),
- ("Feito","feito.png","feito concluido pronto done"),
- ("Erro","erro.png","errado nao x incorreto falso"),
- ("Bloqueado","bloqueado.png","proibido bloqueado nao pode"),
- ("Verdadeiro","verdadeiro.png","verdadeiro verificado confirmado"),
- ("Dúvida","duvida.png","duvida pergunta questao ajuda"),
- ("Tudo feito","feito_tudo.png","tudo feito completo revisado"),
- ("Atenção","atencao.png","atencao cuidado alerta"),
- ("Importante","importante.png","importante urgente prioridade"),
- ("Cuidado","cuidado.png","cuidado perigo problema"),
- ("Cai muito","cai_muito.png","cai muito quente prova hot"),
- ("Novo","novo.png","novo novidade recente"),
- ("Aviso","aviso.png","aviso anuncio comunicado"),
- ("Dica","dica.png","dica ideia insight"),
- ("Macete","macete.png","macete truque atalho"),
- ("Estrela","estrela.png","estrela favorito destaque"),
- ("Chave","chave.png","chave ponto chave essencial"),
- ("Fixar","fixar.png","fixar lembrar pin"),
- ("Marcador","marcador.png","marcador salvar bookmark"),
- ("Decoreba","decoreba.png","decoreba memorizar mente"),
- ("Livro","livro.png","livro doutrina leitura"),
- ("Resumo","resumo.png","resumo sintese resumir"),
- ("Escola","escola.png","escola aula estudo faculdade"),
- ("Balança","balanca.png","balanca justica jurisprudencia"),
- ("Lei","lei.png","lei martelo julgamento sentenca"),
- ("Tribunal","tribunal.png","tribunal stf stj corte"),
- ("Prazo","prazo.png","prazo tempo relogio deadline"),
- ("Histórico","historia.png","historia revisar recente tempo"),
- ("Alvo","alvo.png","alvo objetivo foco meta"),
- ("Coração","coracao.png","coracao amor gosto"),
- ("Raio","raio.png","raio rapido energia poder"),
- ("Foguete","foguete.png","foguete lancar comecar rapido"),
- ("Troféu","trofeu.png","trofeu premio vitoria melhor"),
- ("Grifar","grifar.png","grifar marcar editar anotar"),
- ("Citação","citacao.png","citacao aspas quote transcricao"),
- ("Lista","lista.png","lista checklist itens tarefas"),
- ("Prova","prova.png","prova questao teste exame"),
-]
-icons3d=[]
-for lab,fn,kw in ICON3D_LIST:
-    p=os.path.join(ICON3D_DIR,fn)
-    if os.path.exists(p):
-        icons3d.append({"t":lab,"kw":kw,"u":"data:image/png;base64,"+base64.b64encode(open(p,'rb').read()).decode()})
+# ---------- categorias de imagens (manifesto: <slug>.png + manifest.json) ----------
+def load_stickers(folder):
+    man=os.path.join(folder,"manifest.json"); out=[]
+    if os.path.exists(man):
+        for it in json.load(open(man,encoding="utf-8")):
+            p=os.path.join(folder,it["file"])
+            if os.path.exists(p):
+                out.append({"t":it["label"],"kw":it.get("kw",""),
+                            "u":"data:image/png;base64,"+base64.b64encode(open(p,"rb").read()).decode()})
+    return out
+icons3d      = load_stickers(os.path.expanduser("~/Downloads/Freenotes-3D"))
+icons_law    = load_stickers(os.path.expanduser("~/Downloads/Freenotes-3D-Direito"))
+icons_termos = load_stickers(os.path.expanduser("~/Downloads/Freenotes-Termos"))
 ICONS3D_JSON=json.dumps(icons3d,ensure_ascii=False,separators=(",",":"))
-
-# ---------- stickers 3D jurídicos (Direito) ----------
-ICONLAW_DIR = os.path.expanduser("~/Downloads/Freenotes-3D-Direito")
-ICONLAW_LIST = [
- ("Martelo","dir_martelo.png","martelo juiz sentenca julgar gavel decisao"),
- ("Balança","dir_balanca.png","balanca justica equidade isonomia"),
- ("Tribunal","dir_tribunal.png","tribunal forum stf stj corte instancia"),
- ("Código","dir_codigo.png","codigo lei livro vade mecum cf cc cp"),
- ("Escudo","dir_escudo.png","escudo garantia protecao seguranca direito"),
- ("Acordo","dir_acordo.png","acordo contrato negocio pacto transacao"),
- ("Diploma","dir_diploma.png","diploma pergaminho oab formatura bacharel"),
- ("Contrato","dir_contrato.png","contrato documento peticao instrumento"),
- ("Selo","dir_selo.png","selo autenticado firma reconhecida oficial"),
- ("Medalha","dir_medalha.png","medalha honra merito premio distincao"),
- ("Digital","dir_digital.png","digital identidade prova pericia biometria"),
- ("Polícia","dir_policia.png","policia delegacia autoridade inquerito"),
- ("Voto","dir_voto.png","voto eleicao urna democracia colegiado"),
- ("Sigilo","dir_sigilo.png","sigilo segredo confidencial cadeado"),
- ("Chave","dir_chave.png","chave acesso solucao habeas"),
- ("Prova","dir_prova.png","prova checagem verificacao pericia"),
- ("Partes","dir_partes.png","partes autor reu litigantes advogado"),
- ("Apólice","dir_apolice.png","apolice politica norma regulamento clausula"),
- ("Caneta","dir_caneta.png","caneta assinar redigir peticao parecer"),
- ("Cautela","dir_urgente.png","cautela ressalva pegadinha atencao alerta"),
-]
-icons_law=[]
-for lab,fn,kw in ICONLAW_LIST:
-    p=os.path.join(ICONLAW_DIR,fn)
-    if os.path.exists(p):
-        icons_law.append({"t":lab,"kw":kw,"u":"data:image/png;base64,"+base64.b64encode(open(p,'rb').read()).decode()})
 ICONSLAW_JSON=json.dumps(icons_law,ensure_ascii=False,separators=(",",":"))
+ICONSTERMOS_JSON=json.dumps(icons_termos,ensure_ascii=False,separators=(",",":"))
 
 # ---------- kaomoji (emoticons de texto) ----------
 KAOMOJI = [["¯\\_(ツ)_/¯","shrug ombro sei la tanto faz da no mesmo"],["(╯°□°)╯︵ ┻━┻","mesa flip raiva revolta table"],
@@ -500,9 +430,10 @@ const BUNDLED = __BUNDLED__;
 const BADGES = __BADGES__;
 const ICONS3D = __ICONS3D__;
 const ICONSLAW = __ICONSLAW__;
+const ICONSTERMOS = __ICONSTERMOS__;
 const KAOMOJI = __KAOMOJI__;
 const BANDEIRAS = __BANDEIRAS__;
-const BIDX = -5, KIDX = -6, FIDX = -7, D3IDX = -8, LWIDX = -9;
+const BIDX = -5, KIDX = -6, FIDX = -7, D3IDX = -8, LWIDX = -9, TRIDX = -10;
 const NB = BUNDLED.length;
 const UBASE = 3 + DATA.length;
 const hex = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
@@ -697,6 +628,7 @@ function buildSidebar(){
   if(BADGES.length) sidebar.appendChild(sbRow({t:'Etiquetas',ic:'🏷',items:BADGES},BIDX));
   if(ICONS3D.length) sidebar.appendChild(sbRow({t:'3D',ic:'◐',items:ICONS3D},D3IDX));
   if(ICONSLAW.length) sidebar.appendChild(sbRow({t:'Direito',ic:'⚖',items:ICONSLAW},LWIDX));
+  if(ICONSTERMOS.length) sidebar.appendChild(sbRow({t:'Termos Jur.',ic:'🏛',items:ICONSTERMOS},TRIDX));
   if(KAOMOJI.length) sidebar.appendChild(sbRow({t:'Kaomoji',ic:'ツ',items:KAOMOJI},KIDX));
   if(BANDEIRAS.length) sidebar.appendChild(sbRow({t:'Bandeiras',ic:'⚑',items:BANDEIRAS},FIDX));
   DATA.forEach((c,i)=>{ if(!hiddenCats.has(c.t)) sidebar.appendChild(sbRow(c,i+3,{catHide:c.t})); });
@@ -782,8 +714,9 @@ function select(i){
   curFont=famFor(i);
   [...sidebar.querySelectorAll('.sb-row')].forEach(r=>r.classList.toggle('on',+r.dataset.idx===i));
   if(i===BIDX){renderBadges();grid.scrollTop=0;return;}
-  if(i===D3IDX){renderImgCat(ICONS3D);grid.scrollTop=0;return;}
-  if(i===LWIDX){renderImgCat(ICONSLAW);grid.scrollTop=0;return;}
+  if(i===D3IDX){renderImgCat(ICONS3D,true);grid.scrollTop=0;return;}
+  if(i===LWIDX){renderImgCat(ICONSLAW,true);grid.scrollTop=0;return;}
+  if(i===TRIDX){renderImgCat(ICONSTERMOS,false);grid.scrollTop=0;return;}
   if(i===KIDX){renderKaomoji();grid.scrollTop=0;return;}
   if(i===FIDX){renderFlags();grid.scrollTop=0;return;}
   render(itemsFor(i)); grid.scrollTop=0;
@@ -821,12 +754,12 @@ function renderBadges(){
   }
   grid.appendChild(frag);
 }
-function renderImgCat(list){
+function renderImgCat(list, big){
   grid.classList.remove('userfont');grid.style.removeProperty('--cf');grid.classList.add('badges');
   grid.innerHTML='';
   const frag=document.createDocumentFragment();
   for(const b of list){
-    const d=document.createElement('div');d.className='cell badge i3d';d.tabIndex=0;d.title=b.t;
+    const d=document.createElement('div');d.className='cell badge'+(big?' i3d':'');d.tabIndex=0;d.title=b.t;
     const im=document.createElement('img');im.src=b.u;im.alt=b.t;im.draggable=true;
     d.appendChild(im);d.onclick=()=>copyImage(b.u,b.t);
     frag.appendChild(d);
@@ -1010,6 +943,7 @@ function doSearch(){const raw=search.value.trim(), q=raw.toLowerCase();
   for(const b of BADGES) if(b.t.toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
   for(const b of ICONS3D) if((b.t+' '+(b.kw||'')).toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
   for(const b of ICONSLAW) if((b.t+' '+(b.kw||'')).toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
+  for(const b of ICONSTERMOS) if((b.t+' '+(b.kw||'')).toLowerCase().includes(q)) res.push({k:'badge',u:b.u,label:b.t});
   for(const fl of BANDEIRAS) if(fl[0].toLowerCase().includes(q)) res.push({k:'flag',s:fl[1],label:fl[0]});
   for(const km of KAOMOJI) if((km[1]||'').includes(q)) res.push({k:'kao',s:km[0]});
   for(const c of DATA)for(const [ch,nm] of c.i){
@@ -1065,6 +999,7 @@ os.makedirs(out_dir,exist_ok=True)
 html_out=(TEMPLATE.replace("__BADGES__",BADGES_JSON)
                   .replace("__ICONS3D__",ICONS3D_JSON)
                   .replace("__ICONSLAW__",ICONSLAW_JSON)
+                  .replace("__ICONSTERMOS__",ICONSTERMOS_JSON)
                   .replace("__KAOMOJI__",KAOMOJI_JSON)
                   .replace("__BANDEIRAS__",BANDEIRAS_JSON)
                   .replace("__FONTFACE__",FONTFACE_CSS)
