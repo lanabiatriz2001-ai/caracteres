@@ -58,6 +58,26 @@ data=[]; total=0
 for title,icon,ranges in CATS:
     items=collect(ranges); total+=len(items)
     data.append({"t":title,"ic":icon,"i":items})
+# categorias jurídicas como GLIFOS da fonte Material Symbols embutida (padrão do app: mono, colorível)
+_MSCP={}
+try:
+    for _l in open("/Users/lanab/Downloads/material-design-icons-master 2/variablefont/MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].codepoints"):
+        _p=_l.split()
+        if len(_p)==2: _MSCP[_p[0]]=int(_p[1],16)
+except FileNotFoundError: pass
+LAWCATS=[("Direito","⚖","direito.json"),("Justiça","♎","justica.json"),
+         ("Tribunal","🏛","tribunal.json"),("Polícia","🛡","policia.json"),
+         ("Advocacia","§","advocacia.json")]
+_lawdir=os.path.expanduser("~/Documents/caracteres/lawcats")
+for _t,_ic,_fn in LAWCATS:
+    _fp=os.path.join(_lawdir,_fn)
+    if not (_MSCP and os.path.exists(_fp)): continue
+    _its=[]
+    for _e in json.load(open(_fp,encoding="utf-8")):
+        _cp=_MSCP.get(_e.get("icon"))
+        if _cp: _its.append([chr(_cp), _e.get("label",_e.get("icon"))])
+    if _its:
+        data.append({"t":_t,"ic":_ic,"i":_its}); total+=len(_its)
 DATA_JSON=json.dumps(data,ensure_ascii=False,separators=(",",":"))
 
 # ---------- fontes embutidas (pasta FONTES) ----------
@@ -176,11 +196,6 @@ def load_stickers(folder):
     return out
 IMG_CATEGORIES = [
   ("3d","3D","◐",True,False,"~/Downloads/Freenotes-3D"),
-  ("direito","Direito","⚖",True,True,"~/Downloads/Freenotes-3D-Direito"),
-  ("justica","Justiça","⚖",True,True,"~/Downloads/Freenotes-Justica"),
-  ("tribunal","Tribunal","🏛",True,True,"~/Downloads/Freenotes-Tribunal"),
-  ("policia","Polícia","🛡",True,True,"~/Downloads/Freenotes-Policia"),
-  ("advocacia","Advocacia","§",True,True,"~/Downloads/Freenotes-Advocacia"),
   ("termos","Termos Jur.","🏷",False,False,"~/Downloads/Freenotes-Termos"),
 ]
 imgcats=[]
