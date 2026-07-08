@@ -11,18 +11,28 @@ FREE = {"MaterialSymbolsOutlined-Regular.ttf","_MaterialSymbolsRounded-Regular.t
         "tabler-icons.ttf","Phosphor.ttf","bootstrap-icons.ttf"}
 
 CATS = [
-    ("Pictogramas", "☺", [(0x1F300,0x1F5FF),(0x1F600,0x1F64F),(0x1F680,0x1F6FF),(0x1F900,0x1F9FF),(0x1FA70,0x1FAFF),(0x2600,0x26FF)]),
+    ("Rostos & emoção","😀", [(0x1F600,0x1F64F)]),
+    ("Transporte",   "🚀", [(0x1F680,0x1F6FF)]),
+    ("Símbolos",     "☀", [(0x2600,0x26FF)]),
+    ("Pictogramas", "🎨", [(0x1F300,0x1F5FF),(0x1F900,0x1F9FF),(0x1FA70,0x1FAFF)]),
     ("Dingbats",     "✦", [(0x2700,0x27BF)]),
     ("Setas",        "→", "SETAS"),
     ("Marcadores",   "•", "MARCADORES"),
     ("Matematica",   "∑", [(0x2200,0x22FF),(0x2A00,0x2AFF),(0x27C0,0x27EF),(0x2300,0x23FF)]),
     ("Frações",      "½", [(0x00BC,0x00BE),(0x2044,0x2044),(0x2150,0x215F),(0x2189,0x2189),(0x2215,0x2215),(0x00B2,0x00B3),(0x00B9,0x00B9),(0x2070,0x209C)]),
     ("Romanos",      "Ⅹ", [(0x2160,0x2188)]),
-    ("Circulados",   "①", [(0x2460,0x24FF),(0x2776,0x2793),(0x3251,0x325F),(0x32B1,0x32BF),(0x1F100,0x1F1AD)]),
+    ("Números cercados","①", "CIRC_NUM"),
+    ("Letras cercadas", "Ⓐ", "CIRC_LET"),
     ("Formas",       "◆", "FORMAS"),
     ("Caixas/Blocos","▦", [(0x2500,0x257F),(0x2580,0x259F)]),
     ("Sobrescritos", "ˣ", [(0x00AA,0x00AA),(0x00BA,0x00BA),(0x02B0,0x02FF),(0x1D2C,0x1D6A)]),
-    ("Estilizadas",  "𝓐", [(0x1D400,0x1D7FF)]),
+    ("Negrito",      "𝐀", "STY_BOLD"),
+    ("Itálico",      "𝐴", "STY_ITALIC"),
+    ("Sans-serif",   "𝖠", "STY_SANS"),
+    ("Script/Cursiva","𝒜", "STY_SCRIPT"),
+    ("Fraktur/Gótica","𝔄", "STY_FRAKTUR"),
+    ("Caixa dupla",  "𝔸", "STY_DOUBLE"),
+    ("Monoespaçada", "𝙰", "STY_MONO"),
     ("Editorial",    "§", [(0x00A7,0x00A7),(0x00A9,0x00A9),(0x00AB,0x00AB),(0x00AE,0x00AE),(0x00B0,0x00B0),(0x00B6,0x00B6),(0x00BB,0x00BB),(0x2100,0x214F)]),
     ("Jurídico",     "⚖", [(0x00A7,0x00A7),(0x00B6,0x00B6),(0x204B,0x204B),(0x2020,0x2021),(0x203B,0x203B),(0x2042,0x2042),(0x2116,0x2117),(0x00A9,0x00A9),(0x00AE,0x00AE),(0x2120,0x2122),(0x2694,0x2696),(0x2690,0x2691),(0x00AB,0x00AB),(0x00BB,0x00BB),(0x2039,0x203A),(0x2610,0x2612),(0x2713,0x2714),(0x2717,0x2718),(0x261A,0x261F),(0x2030,0x2030),(0x2032,0x2033),(0x2051,0x2051),(0x203D,0x203D)]),
     ("Moeda",        "€", [(0x20A0,0x20BF)]),
@@ -79,12 +89,26 @@ _SPECIAL["SETAS"]=_claim(collect_kw([(0x2000,0x2BFF),(0x1F100,0x1F1AD),(0x1F300,
 _SPECIAL["MARCADORES"]=_claim(collect_kw([(0x2000,0x29FF)],("BULLET",))
                               +[[chr(c),unicodedata.name(chr(c))] for c in _BULLET_EXTRA])
 _SPECIAL["FORMAS"]=_claim(collect([(0x25A0,0x25FF),(0x2B00,0x2BFF)]))
+# Estilizadas: parte o bloco Math Alphanumeric (1D400–1D7FF) por estilo de fonte
+def _sty(nm):
+    if 'SANS-SERIF' in nm: return "STY_SANS"
+    if 'DOUBLE-STRUCK' in nm: return "STY_DOUBLE"
+    if 'MONOSPACE' in nm: return "STY_MONO"
+    if 'FRAKTUR' in nm: return "STY_FRAKTUR"
+    if 'SCRIPT' in nm: return "STY_SCRIPT"
+    if 'ITALIC' in nm: return "STY_ITALIC"   # inclui negrito itálico
+    return "STY_BOLD"                        # negrito serifado (e resto)
+for _ch,_nm in collect([(0x1D400,0x1D7FF)]):
+    _SPECIAL.setdefault(_sty(_nm),[]).append([_ch,_nm])
+# Circulados: separa números de letras
+for _ch,_nm in collect([(0x2460,0x24FF),(0x2776,0x2793),(0x3251,0x325F),(0x32B1,0x32BF),(0x1F100,0x1F1AD)]):
+    _SPECIAL.setdefault("CIRC_LET" if "LETTER" in _nm else "CIRC_NUM",[]).append([_ch,_nm])
 KEEP_DUPES={"Jurídico"}  # coleção temática: mantém a curadoria mesmo com símbolo já reivindicado
 
 data=[]; total=0
 for title,icon,ranges in CATS:
     if isinstance(ranges,str):
-        items=_SPECIAL[ranges]
+        items=_SPECIAL.get(ranges,[])
     else:
         items=collect(ranges)
         if title not in KEEP_DUPES:
@@ -106,10 +130,12 @@ try:
     for _tb in _mf["cmap"].tables: _msavail.update(_tb.cmap.keys())
     _mf.close()
 except Exception: _msavail=None
-LAWCATS=[("Direito","⚖","direito.json"),("Justiça","♎","justica.json"),
-         ("Tribunal","🏛","tribunal.json"),("Polícia","🛡","policia.json"),
-         ("Advocacia","§","advocacia.json")]
+# temáticas curadas primeiro; "Direito" por último recebe só o que sobra (evita duplicar)
+LAWCATS=[("Justiça","♎","justica.json"),("Tribunal","🏛","tribunal.json"),
+         ("Polícia","🛡","policia.json"),("Advocacia","§","advocacia.json"),
+         ("Direito","⚖","direito.json")]
 _lawdir=os.path.expanduser("~/Documents/caracteres/lawcats")
+_themed_icons=set()
 for _t,_ic,_fn in LAWCATS:
     _fp=os.path.join(_lawdir,_fn)
     if not (_MSCP and os.path.exists(_fp)): continue
@@ -118,6 +144,10 @@ for _t,_ic,_fn in LAWCATS:
         _cp=_MSCP.get(_e.get("icon"))
         if _cp and (_msavail is None or _cp in _msavail):
             _its.append([chr(_cp), _e.get("label",_e.get("icon"))])
+    if _t=="Direito":
+        _its=[it for it in _its if it[0] not in _themed_icons]  # só o "geral", fora das temáticas
+    else:
+        _themed_icons.update(ch for ch,_ in _its)
     if _its:
         data.append({"t":_t,"ic":_ic,"i":_its}); total+=len(_its)
 DATA_JSON=json.dumps(data,ensure_ascii=False,separators=(",",":"))
