@@ -34,7 +34,8 @@ CATS = [
     ("Caixa dupla",  "𝔸", "STY_DOUBLE"),
     ("Monoespaçada", "𝙰", "STY_MONO"),
     ("Editorial",    "§", [(0x00A7,0x00A7),(0x00A9,0x00A9),(0x00AB,0x00AB),(0x00AE,0x00AE),(0x00B0,0x00B0),(0x00B6,0x00B6),(0x00BB,0x00BB),(0x2100,0x214F)]),
-    ("Jurídico",     "⚖", [(0x00A7,0x00A7),(0x00B6,0x00B6),(0x204B,0x204B),(0x2020,0x2021),(0x203B,0x203B),(0x2042,0x2042),(0x2116,0x2117),(0x00A9,0x00A9),(0x00AE,0x00AE),(0x2120,0x2122),(0x2694,0x2696),(0x2690,0x2691),(0x00AB,0x00AB),(0x00BB,0x00BB),(0x2039,0x203A),(0x2610,0x2612),(0x2713,0x2714),(0x2717,0x2718),(0x261A,0x261F),(0x2030,0x2030),(0x2032,0x2033),(0x2051,0x2051),(0x203D,0x203D)]),
+    # só símbolos genuinamente legais (universais © ® ™ ✓ ☑ ⚔⚕ ⚐⚑ ☞ ficam nas categorias gerais)
+    ("Jurídico",     "⚖", [(0x00A7,0x00A7),(0x00B6,0x00B6),(0x204B,0x204B),(0x2020,0x2021),(0x203B,0x203B),(0x2042,0x2042),(0x2116,0x2117),(0x2696,0x2696),(0x00AB,0x00AB),(0x00BB,0x00BB),(0x2039,0x203A),(0x2030,0x2030),(0x2032,0x2033),(0x2051,0x2051),(0x203D,0x203D)]),
     ("Moeda",        "€", [(0x20A0,0x20BF)]),
     ("Pontuacao",    "¶", [(0x2000,0x206F),(0x2E00,0x2E7F)]),
     ("Espaços",      "␣", "ESPACOS"),
@@ -108,12 +109,12 @@ for _ch,_nm in collect([(0x2460,0x24FF),(0x2776,0x2793),(0x3251,0x325F),(0x32B1,
 # poluíam o início de "Pontuacao" com células em branco
 _SPECIAL["ESPACOS"]=[it for it in collect([(0x00A0,0x00A0),(0x2000,0x206F),(0x2E00,0x2E7F)])
                      if unicodedata.category(it[0]) in ('Cf','Zs','Zl','Zp')]
-KEEP_DUPES={"Jurídico"}  # coleção temática: mantém a curadoria mesmo com símbolo já reivindicado
+KEEP_DUPES=set()  # nada é overlay: cada símbolo vive num lugar só
 
 # posse: quando duas categorias pegam o mesmo glifo, o "dono" específico fica com ele.
 # só afeta sobreposições reais; o resto segue a ordem natural do CATS.
 _OWNERS=["Setas","Marcadores","Formas","Números cercados","Letras cercadas",
-         "Espaços","Frações","Musica","Jogos"]
+         "Espaços","Frações","Musica","Jogos","Jurídico"]
 _PRIO={t:i for i,t in enumerate(_OWNERS)}
 _pos={t:i for i,(t,_ic,_r) in enumerate(CATS)}
 def _raw(ranges): return _SPECIAL.get(ranges,[]) if isinstance(ranges,str) else collect(ranges)
@@ -146,19 +147,17 @@ LAWCATS=[("Justiça","♎","justica.json"),("Tribunal","🏛","tribunal.json"),
          ("Polícia","🛡","policia.json"),("Advocacia","§","advocacia.json"),
          ("Direito","⚖","direito.json")]
 _lawdir=os.path.expanduser("~/Documents/caracteres/lawcats")
-_themed_icons=set()
+_lawseen=set()  # mutuamente exclusivas: 1ª da ordem ganha; "Direito" (último) fica com o resto
 for _t,_ic,_fn in LAWCATS:
     _fp=os.path.join(_lawdir,_fn)
     if not (_MSCP and os.path.exists(_fp)): continue
-    _its=[]; _seen=set()
+    _its=[]
     for _e in json.load(open(_fp,encoding="utf-8")):
         _cp=_MSCP.get(_e.get("icon"))
-        if _cp and (_msavail is None or _cp in _msavail) and chr(_cp) not in _seen:
-            _seen.add(chr(_cp)); _its.append([chr(_cp), _e.get("label",_e.get("icon"))])
-    if _t=="Direito":
-        _its=[it for it in _its if it[0] not in _themed_icons]  # só o "geral", fora das temáticas
-    else:
-        _themed_icons.update(ch for ch,_ in _its)
+        if _cp and (_msavail is None or _cp in _msavail):
+            _ch=chr(_cp)
+            if _ch not in _lawseen:
+                _lawseen.add(_ch); _its.append([_ch, _e.get("label",_e.get("icon"))])
     if _its:
         data.append({"t":_t,"ic":_ic,"i":_its}); total+=len(_its)
 DATA_JSON=json.dumps(data,ensure_ascii=False,separators=(",",":"))
