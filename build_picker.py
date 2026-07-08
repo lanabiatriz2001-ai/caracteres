@@ -13,18 +13,20 @@ FREE = {"MaterialSymbolsOutlined-Regular.ttf","_MaterialSymbolsRounded-Regular.t
 CATS = [
     ("Pictogramas", "☺", [(0x1F300,0x1F5FF),(0x1F600,0x1F64F),(0x1F680,0x1F6FF),(0x1F900,0x1F9FF),(0x1FA70,0x1FAFF),(0x2600,0x26FF)]),
     ("Dingbats",     "✦", [(0x2700,0x27BF)]),
-    ("Setas",        "→", [(0x2190,0x21FF),(0x27F0,0x27FF),(0x2900,0x297F),(0x2B00,0x2BFF),(0x1F800,0x1F8FF)]),
+    ("Setas",        "→", "SETAS"),
+    ("Marcadores",   "•", "MARCADORES"),
     ("Matematica",   "∑", [(0x2200,0x22FF),(0x2A00,0x2AFF),(0x27C0,0x27EF),(0x2300,0x23FF)]),
     ("Frações",      "½", [(0x00BC,0x00BE),(0x2044,0x2044),(0x2150,0x215F),(0x2189,0x2189),(0x2215,0x2215),(0x00B2,0x00B3),(0x00B9,0x00B9),(0x2070,0x209C)]),
     ("Romanos",      "Ⅹ", [(0x2160,0x2188)]),
     ("Circulados",   "①", [(0x2460,0x24FF),(0x2776,0x2793),(0x3251,0x325F),(0x32B1,0x32BF),(0x1F100,0x1F1AD)]),
+    ("Formas",       "◆", "FORMAS"),
+    ("Caixas/Blocos","▦", [(0x2500,0x257F),(0x2580,0x259F)]),
     ("Sobrescritos", "ˣ", [(0x00AA,0x00AA),(0x00BA,0x00BA),(0x02B0,0x02FF),(0x1D2C,0x1D6A)]),
     ("Estilizadas",  "𝓐", [(0x1D400,0x1D7FF)]),
     ("Editorial",    "§", [(0x00A7,0x00A7),(0x00A9,0x00A9),(0x00AB,0x00AB),(0x00AE,0x00AE),(0x00B0,0x00B0),(0x00B6,0x00B6),(0x00BB,0x00BB),(0x2100,0x214F)]),
     ("Jurídico",     "⚖", [(0x00A7,0x00A7),(0x00B6,0x00B6),(0x204B,0x204B),(0x2020,0x2021),(0x203B,0x203B),(0x2042,0x2042),(0x2116,0x2117),(0x00A9,0x00A9),(0x00AE,0x00AE),(0x2120,0x2122),(0x2694,0x2696),(0x2690,0x2691),(0x00AB,0x00AB),(0x00BB,0x00BB),(0x2039,0x203A),(0x2610,0x2612),(0x2713,0x2714),(0x2717,0x2718),(0x261A,0x261F),(0x2030,0x2030),(0x2032,0x2033),(0x2051,0x2051),(0x203D,0x203D)]),
     ("Moeda",        "€", [(0x20A0,0x20BF)]),
     ("Pontuacao",    "¶", [(0x2000,0x206F),(0x2E00,0x2E7F)]),
-    ("Circulos/Caixas","◉", [(0x2460,0x24FF),(0x2776,0x2793),(0x2500,0x257F),(0x2580,0x259F)]),
     ("Braille",      "⠿", [(0x2800,0x28FF)]),
     ("Musica",       "♫", [(0x1D100,0x1D1FF),(0x2669,0x266F)]),
     ("Jogos",        "♟", [(0x2654,0x267F),(0x1F000,0x1F02F),(0x1F030,0x1F09F),(0x1F0A0,0x1F0FF),(0x2680,0x2685)]),
@@ -54,9 +56,40 @@ def collect(ranges):
             out.append([ch,name])
     return out
 
+# ---------- categorias por TIPO (varredura pelo nome Unicode) ----------
+# Cada símbolo vive num lugar só: o que "Setas"/"Marcadores"/"Formas" reivindicam
+# some das categorias por bloco (Dingbats, Pictogramas, Pontuacao, ...).
+def collect_kw(ranges,keywords):
+    # \b evita falsos positivos (NARROW ≠ ARROW); ignora acentos combinantes — não servem soltos
+    import re as _re
+    return [it for it in collect(ranges)
+            if any(_re.search(r'\b'+k,it[1]) for k in keywords) and unicodedata.category(it[0]) not in ("Mn","Me")]
+_claimed=set()
+def _claim(items):
+    out=[]
+    for ch,nm in items:
+        if ch not in _claimed:
+            _claimed.add(ch); out.append([ch,nm])
+    return out
+# marcadores de lista comuns que o nome Unicode não chama de BULLET
+_BULLET_EXTRA=[0x00B7,0x25A0,0x25A1,0x25AA,0x25AB,0x25B8,0x25B9,0x25BA,0x25BB,0x25C2,0x25C3,
+               0x25C6,0x25C7,0x25C8,0x25CB,0x25CE,0x25CF,0x261B,0x261E,0x2726,0x2727,0x2756,0x26AA,0x26AB]
+_SPECIAL={}
+_SPECIAL["SETAS"]=_claim(collect_kw([(0x2000,0x2BFF),(0x1F100,0x1F1AD),(0x1F300,0x1F5FF),(0x1F800,0x1F8FF),(0xFFE9,0xFFEC)],("ARROW","HARPOON")))
+_SPECIAL["MARCADORES"]=_claim(collect_kw([(0x2000,0x29FF)],("BULLET",))
+                              +[[chr(c),unicodedata.name(chr(c))] for c in _BULLET_EXTRA])
+_SPECIAL["FORMAS"]=_claim(collect([(0x25A0,0x25FF),(0x2B00,0x2BFF)]))
+KEEP_DUPES={"Jurídico"}  # coleção temática: mantém a curadoria mesmo com símbolo já reivindicado
+
 data=[]; total=0
 for title,icon,ranges in CATS:
-    items=collect(ranges); total+=len(items)
+    if isinstance(ranges,str):
+        items=_SPECIAL[ranges]
+    else:
+        items=collect(ranges)
+        if title not in KEEP_DUPES:
+            items=[it for it in items if it[0] not in _claimed]
+    total+=len(items)
     data.append({"t":title,"ic":icon,"i":items})
 # categorias jurídicas como GLIFOS da fonte Material Symbols embutida (padrão do app: mono, colorível)
 _MSCP={}
