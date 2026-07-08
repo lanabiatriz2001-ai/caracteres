@@ -37,9 +37,10 @@ CATS = [
     ("Jurídico",     "⚖", [(0x00A7,0x00A7),(0x00B6,0x00B6),(0x204B,0x204B),(0x2020,0x2021),(0x203B,0x203B),(0x2042,0x2042),(0x2116,0x2117),(0x00A9,0x00A9),(0x00AE,0x00AE),(0x2120,0x2122),(0x2694,0x2696),(0x2690,0x2691),(0x00AB,0x00AB),(0x00BB,0x00BB),(0x2039,0x203A),(0x2610,0x2612),(0x2713,0x2714),(0x2717,0x2718),(0x261A,0x261F),(0x2030,0x2030),(0x2032,0x2033),(0x2051,0x2051),(0x203D,0x203D)]),
     ("Moeda",        "€", [(0x20A0,0x20BF)]),
     ("Pontuacao",    "¶", [(0x2000,0x206F),(0x2E00,0x2E7F)]),
+    ("Espaços",      "␣", "ESPACOS"),
     ("Braille",      "⠿", [(0x2800,0x28FF)]),
     ("Musica",       "♫", [(0x1D100,0x1D1FF),(0x2669,0x266F)]),
-    ("Jogos",        "♟", [(0x2654,0x267F),(0x1F000,0x1F02F),(0x1F030,0x1F09F),(0x1F0A0,0x1F0FF),(0x2680,0x2685)]),
+    ("Jogos",        "♟", [(0x2654,0x2667),(0x1F000,0x1F02F),(0x1F030,0x1F09F),(0x1F0A0,0x1F0FF),(0x2680,0x2685)]),
     ("Alquimia",     "⚗", [(0x1F700,0x1F77F)]),
     ("Grego",        "Ω", [(0x0370,0x03FF),(0x1F00,0x1FFF)]),
     ("Latim+",       "Á", [(0x0100,0x024F),(0x1E00,0x1EFF)]),
@@ -103,18 +104,28 @@ for _ch,_nm in collect([(0x1D400,0x1D7FF)]):
 # Circulados: separa números de letras
 for _ch,_nm in collect([(0x2460,0x24FF),(0x2776,0x2793),(0x3251,0x325F),(0x32B1,0x32BF),(0x1F100,0x1F1AD)]):
     _SPECIAL.setdefault("CIRC_LET" if "LETTER" in _nm else "CIRC_NUM",[]).append([_ch,_nm])
+# Espaços: recolhe os invisíveis (espaços tipográficos, largura zero, NBSP) que
+# poluíam o início de "Pontuacao" com células em branco
+_SPECIAL["ESPACOS"]=[it for it in collect([(0x00A0,0x00A0),(0x2000,0x206F),(0x2E00,0x2E7F)])
+                     if unicodedata.category(it[0]) in ('Cf','Zs','Zl','Zp')]
 KEEP_DUPES={"Jurídico"}  # coleção temática: mantém a curadoria mesmo com símbolo já reivindicado
 
-data=[]; total=0
-for title,icon,ranges in CATS:
-    if isinstance(ranges,str):
-        items=_SPECIAL.get(ranges,[])
-    else:
-        items=collect(ranges)
-        if title not in KEEP_DUPES:
-            items=[it for it in items if it[0] not in _claimed]
-    total+=len(items)
-    data.append({"t":title,"ic":icon,"i":items})
+# posse: quando duas categorias pegam o mesmo glifo, o "dono" específico fica com ele.
+# só afeta sobreposições reais; o resto segue a ordem natural do CATS.
+_OWNERS=["Setas","Marcadores","Formas","Números cercados","Letras cercadas",
+         "Espaços","Frações","Musica","Jogos"]
+_PRIO={t:i for i,t in enumerate(_OWNERS)}
+_pos={t:i for i,(t,_ic,_r) in enumerate(CATS)}
+def _raw(ranges): return _SPECIAL.get(ranges,[]) if isinstance(ranges,str) else collect(ranges)
+_owned=set(); _built={}
+for title,icon,ranges in sorted(CATS, key=lambda c:_PRIO.get(c[0], 1000+_pos[c[0]])):
+    items=_raw(ranges)
+    if title not in KEEP_DUPES:  # Jurídico é overlay temático: não disputa nem cede
+        items=[it for it in items if it[0] not in _owned]
+        _owned.update(it[0] for it in items)
+    _built[title]={"t":title,"ic":icon,"i":items}
+data=[_built[t] for t,_ic,_r in CATS]  # exibe na ordem original do CATS
+total=sum(len(c["i"]) for c in data)
 # categorias jurídicas como GLIFOS da fonte Material Symbols embutida (padrão do app: mono, colorível)
 _MSCP={}
 try:
@@ -139,11 +150,11 @@ _themed_icons=set()
 for _t,_ic,_fn in LAWCATS:
     _fp=os.path.join(_lawdir,_fn)
     if not (_MSCP and os.path.exists(_fp)): continue
-    _its=[]
+    _its=[]; _seen=set()
     for _e in json.load(open(_fp,encoding="utf-8")):
         _cp=_MSCP.get(_e.get("icon"))
-        if _cp and (_msavail is None or _cp in _msavail):
-            _its.append([chr(_cp), _e.get("label",_e.get("icon"))])
+        if _cp and (_msavail is None or _cp in _msavail) and chr(_cp) not in _seen:
+            _seen.add(chr(_cp)); _its.append([chr(_cp), _e.get("label",_e.get("icon"))])
     if _t=="Direito":
         _its=[it for it in _its if it[0] not in _themed_icons]  # só o "geral", fora das temáticas
     else:
