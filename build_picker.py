@@ -8,7 +8,8 @@ PUBLIC = 'public' in sys.argv
 FREE = {"MaterialSymbolsOutlined-Regular.ttf","_MaterialSymbolsRounded-Regular.ttf","_MaterialSymbolsSharp-Regular.ttf",
         "_MaterialIcons-Regular.ttf","FontAwesome.otf","devicons-regular.ttf","octicons-regular.ttf",
         "CATPfeile.ttf","Arrows.ttf",
-        "tabler-icons.ttf","Phosphor.ttf","bootstrap-icons.ttf"}
+        "tabler-icons.ttf","Phosphor.ttf","bootstrap-icons.ttf",
+        "NotoSansSymbols2-Regular.ttf"}  # Google Noto: OFL
 
 CATS = [
     ("Rostos & emoção","😀", [(0x1F600,0x1F64F)]),
@@ -186,6 +187,9 @@ CURATED=[
  ("Font 90 Icons","_Font 90 Icons.ttf"),
  ("KG Flavor & Frames","_KGFlavorAndFramesThree.ttf"),
  ("Garlic Salt Extras","_GarlicSaltExtras-Regular.otf"),
+ ("Hussar Motorway","HussarMotorway.otf"),
+ ("Symbola","Symbola.ttf"),
+ ("Noto Sans Symbols 2","NotoSansSymbols2-Regular.ttf"),
  ("Setas — Arrows","Arrows.ttf"),
  ("Setas — 4rrows","4rrows.otf"),
  ("Setas — PW New Arrows","PWNewArrows.ttf"),
