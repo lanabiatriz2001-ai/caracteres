@@ -377,6 +377,10 @@ __FONTFACE__
   #toolbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--toolbar);
     -webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
     border-bottom:.5px solid var(--hair);position:relative;z-index:5;}
+  /* janela nativa do Mac: barra de título oculta, traz os semáforos por cima do conteúdo */
+  html.mac-app #toolbar{padding-left:80px;-webkit-app-region:drag;}
+  html.mac-app #toolbar button,html.mac-app #toolbar input,html.mac-app #toolbar .search-wrap,
+  html.mac-app #toolbar .seg,html.mac-app #toolbar label{-webkit-app-region:no-drag;}
   .ttl{font-family:var(--font);font-size:16px;font-weight:700;letter-spacing:-.2px;min-width:98px;}
   .search-wrap{flex:1;max-width:380px;display:flex;align-items:center;gap:7px;background:var(--field);border-radius:10px;
     padding:0 10px;height:30px;color:var(--txt2);transition:box-shadow .15s;}
